@@ -123,11 +123,14 @@ For each file:
 
 1. **Read the file fully.** Don't review snippets in isolation — pattern compliance often depends on what's already in the file (e.g., whether a service is injected vs. instantiated).
 2. **Cross-check against the loaded pattern doc(s).** The shorter `references/review-criteria/<domain>.md` checklists give the "what to check" surface; the full `references/patterns/<doc>.md` gives the "how to fix it" detail. Load review-criteria first when available — it's tighter.
-3. **Classify findings:**
+3. **Shape checks, every file**, in the codebase's own words (service, port, layer, adapter, module), not a borrowed vocabulary:
+   - **The deletion test.** Imagine deleting the module or wrapper. If its complexity vanishes, it was a pass-through: inline it (IMPORTANT). If the complexity would reappear across its callers, it earns its place.
+   - **One adapter is a hypothetical port.** A port, interface or injected dependency with a single implementation and no test layer is indirection for a need nobody has (IMPORTANT unless a pattern doc requires the port). Two real adapters, typically production and a test layer, make it a real one.
+4. **Classify findings:**
    - **BLOCKING** — violates a core architectural rule (e.g., oRPC procedure queries DB directly, component uses a store hook). Must be fixed before commit.
    - **IMPORTANT** — meaningful drift from the pattern (missing schema, wrong error mapping, missing test). Should be fixed.
    - **ADVISORY** — minor or stylistic deviation. Note in the report; only fix if cheap.
-4. **Fix in place** for BLOCKING + IMPORTANT findings. Use the `Edit` tool with the exact rewrite the pattern doc describes. For ADVISORY findings, mention them in the report but don't touch the file.
+5. **Fix in place** for BLOCKING + IMPORTANT findings. Use the `Edit` tool with the exact rewrite the pattern doc describes. For ADVISORY findings, mention them in the report but don't touch the file.
 
 ### 5. Report back
 
