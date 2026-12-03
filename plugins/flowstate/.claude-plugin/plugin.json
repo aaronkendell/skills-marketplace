@@ -1,0 +1,7 @@
+{
+	"$schema": "https://json.schemastore.org/claude-code-plugin",
+	"name": "flowstate",
+	"version": "0.1.0",
+	"description": "Working-style mode for any repo: the smallest complete change, named principles, prototype-first for uncertain UI, plain technical writing, safe git and verified work, with one rules file every subagent reads first.",
+	"keywords": ["mode", "working-style", "principles", "subagents", "verification", "writing"]
+}
