@@ -1,0 +1,35 @@
+# The standards registry: one entry per standard this repo enforces, each naming the rule that
+# enforces it and the planted violation that proves the rule fires.
+#
+# Checked by `pnpm check:standards` (@bokendell/standards), a gate lane: every entry's rule exists,
+# every fixture exists and (for lint) fires, and every swarm arch rule, repo `__arch__` rule module
+# and sub-rule, enabled oxlint rule and pre-push lane has an entry.
+#
+# Rungs, cheapest first: type (tsc:<Symbol>), arch (swarm:<id> or <prefix>:<module>[/<rule>]),
+# lint (oxlint:<plugin>/<rule>), gate (lefthook:<job>), skill-eval (skill:<name>).
+# The method: skills-marketplace references/patterns/standards.md.
+#
+# `fixture: none` is allowed only with a `gap` saying why; `fixtureGaps` is their exact count and
+# only goes down. `status: proposed` entries are candidates, not checked.
+version: 1
+fixtureGaps: 1
+standards:
+
+# --- arch: the repo's own __arch__ rules
+  - id: comment-budget
+    rule: "No file's counted comment lines grow past its shrink-only baseline; a new file carries at most 4."
+    enforcement: arch
+    ruleId: "<prefix>:comment-budget"
+    fixture: "<package>/src/__arch__/comment-budget/comment-budget.rules.test.ts"
+    severity: error
+    ratchet: shrink-only
+
+# --- gate: pre-push lanes
+  - id: gate-evidence
+    rule: "Every gate run records the lanes it executed; a run that executed none fails."
+    enforcement: gate
+    ruleId: "lefthook:gate-evidence"
+    fixture: none
+    gap: "proven by `standards gate --self-test` (the gate-self-test lane)"
+    severity: error
+    ratchet: none
