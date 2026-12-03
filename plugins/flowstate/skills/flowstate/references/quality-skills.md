@@ -23,6 +23,7 @@ Flowstate does not copy these. Load the leaf skill in full when its trigger fire
 | Reporting or acting on a number you measured | pstack `benchmark-checklist` | Check the limiter, repeatability, relevance, and that the work happened. |
 | Any prose: replies, PR bodies, docs | pstack `unslop` | Cut AI tells. |
 | Docs, READMEs, PR descriptions, commit messages | pstack `technical-writing` | Structure by reader need, plain sentences, one instruction per step. |
+| Cutting comments, or a `comment-budget` guard failing | `dev:delete-comments` | Default delete; keep only what the code cannot say; prove no code changed. |
 | Uncertain UI or a design fork | `mattpocock-skills:prototype` | Throwaway variants in a scratch dir, compared on the real surface. |
 
 "(ideas)" means take the method, not the whole ceremony: flowstate's smallest-change rule still sizes the work.

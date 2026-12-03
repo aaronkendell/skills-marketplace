@@ -1,0 +1,14 @@
+# The standards registry: one entry per standard this repo enforces, each naming the rule that
+# enforces it and the planted violation that proves the rule fires.
+#
+# `pnpm check:standards` (@bokendell/standards) fails when an entry names a rule that does not
+# exist or a fixture that does not fire, and when a rule has no entry: every enabled preset rule
+# (`shared:<preset>/<rule>`, fixture `shared`), every repo `__arch__` rule (`<prefix>:<module>`),
+# every enabled oxlint rule and every pre-push lane.
+#
+# Start: `pnpm exec standards seed` adds an entry for every enabled rule (lint and lanes with
+# `fixture: none` and a gap). Then write each `rule` line, plant fixtures and lower `fixtureGaps`;
+# it only goes down. The method: skills-marketplace references/patterns/standards.md.
+version: 1
+fixtureGaps: 0
+standards: []

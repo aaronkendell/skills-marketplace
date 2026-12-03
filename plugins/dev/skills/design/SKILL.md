@@ -677,6 +677,30 @@ docs/design/references/
 └── ... (15 design systems total)
 ```
 
+## The design scale is enforced, not described
+
+A token system only holds if hand-set values fail the build. Every app with UI runs three checks,
+each configured with the app's own data:
+
+| Check | From | The app passes |
+|---|---|---|
+| **design-scale**: every corner, colour, shadow, type size, duration, opacity and spacing in painting code comes from a token; `rounded-*` names a corner kind; buttons are filled or tinted | the `design-scale` preset of `@bokendell/standards` (`standards guard`) | its corner kinds, opacity steps, the paths that paint, the geometry and labs it leaves alone, its button files |
+| **contrast**: text and marks clear WCAG AA on their surfaces in both themes (alpha, layered surfaces and rings counted); status tones sit far enough apart in OKLab to tell apart | `@bokendell/tokens/contrast` | its palettes and its pairs |
+| **tokens:check**: every generated file (CSS, native tokens, DESIGN.md) matches what the generator writes now | `@bokendell/tokens/drift` | its generated outputs |
+
+The method when a check fails:
+
+- **A hand-set value** becomes a token read. If no token fits, the scale is missing a step: add the
+  step to the token source, regenerate, then use it. Never widen the rule's exemptions to land a
+  screen.
+- **A contrast failure** moves the token's lightness (only lightness, so hue and chroma stay on
+  brand), or for a component pair, changes what the component paints (its alpha, fill or ring).
+  A pair is never dropped.
+- **A new scale** (a new radius kind, an opacity step) lands in the token source first, then in the
+  rule's config, in the same change.
+
+Wiring for a new app is in `dev:new-repo` (the design-scale guard template and the gate lanes).
+
 ## When This Skill is Used in the SDLC
 
 | Phase | What design does |

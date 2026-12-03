@@ -1,0 +1,41 @@
+# The gate's lanes. `pnpm gate` forces these; every lane has a docs/standards.yaml entry
+# (`lefthook:<name>`). Heavy lanes take a slot of the gate lock.
+pre-commit:
+  jobs:
+    - name: format
+      run: ./node_modules/.bin/oxfmt --no-error-on-unmatched-pattern {staged_files}
+      stage_fixed: true
+pre-push:
+  jobs:
+    - name: gate-evidence
+      run: printf '%s\n' gate-evidence >> "${GATE_EVIDENCE:-.gate-evidence}"
+      tags: [static, lint, types, unit]
+    - name: checks
+      group:
+        parallel: true
+        jobs:
+          - name: standards
+            run: pnpm exec standards check
+            use_stdin: true
+            tags: [static]
+          - name: guard
+            run: pnpm exec standards guard
+            use_stdin: true
+            tags: [static]
+          - name: gate-self-test
+            run: pnpm exec standards gate --self-test
+            use_stdin: true
+            tags: [static]
+          - name: lint
+            run: sh node_modules/@bokendell/standards/src/packages/gate/gate-lock.sh "${GATE_LOCK:-.gate-lock}" sh -c "pnpm lint"
+            use_stdin: true
+            tags: [lint]
+          - name: check-types
+            run: |
+              if [ "${GATE_FULL:-}" = "1" ]; then sh node_modules/@bokendell/standards/src/packages/gate/gate-lock.sh "${GATE_LOCK:-.gate-lock}" sh -c "pnpm exec turbo run check-types --force" && printf '%s\n' check-types:full >> "${GATE_EVIDENCE:-.gate-evidence}"; else sh node_modules/@bokendell/standards/src/packages/gate/gate-lock.sh "${GATE_LOCK:-.gate-lock}" sh -c "pnpm exec turbo run check-types --affected"; fi
+            use_stdin: true
+            tags: [types]
+          - name: unit-tests
+            run: sh node_modules/@bokendell/standards/src/packages/gate/gate-lock.sh "${GATE_LOCK:-.gate-lock}" sh -c "pnpm exec turbo run test --affected"
+            use_stdin: true
+            tags: [unit]

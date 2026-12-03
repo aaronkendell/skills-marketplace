@@ -19,6 +19,9 @@ Structured context for agents. **Do NOT load everything** — use progressive di
 | Write an issue spec | [templates/issue.md](./templates/issue.md) |
 | Write an implementation plan | [templates/plan.md](./templates/plan.md) |
 | Know what standards are enforced and how | [enforcement-guide.md](./enforcement-guide.md) |
+| Add or change a standard, a repo `__arch__` rule, a ratchet or a gate lane | [patterns/standards.md](./patterns/standards.md) |
+| Lay out a repo's docs (MAP.md, GLOSSARY, decisions) | [patterns/docs-layout.md](./patterns/docs-layout.md) |
+| Adopt the shared standards in hive, portfolio or swarm (which presets, what to wire) | [standards-adoption.md](./standards-adoption.md) |
 | Review code before opening a PR | [review-criteria/README.md](./review-criteria/README.md) |
 | Look up Effect v4 APIs or idioms (pinned docs + bundled AI docs) | [effect-v4/README.md](./effect-v4/README.md) |
 
