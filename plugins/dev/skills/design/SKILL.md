@@ -679,12 +679,12 @@ docs/design/references/
 
 ## The design scale is enforced, not described
 
-A token system only holds if hand-set values fail the build. Every app with UI runs three checks
-from `@bokendell/tokens`, each configured with the app's own data:
+A token system only holds if hand-set values fail the build. Every app with UI runs three checks,
+each configured with the app's own data:
 
 | Check | From | The app passes |
 |---|---|---|
-| **design-scale**: every corner, colour, shadow, type size, duration, opacity and spacing in painting code comes from a token; `rounded-*` names a corner kind; buttons are filled or tinted | `@bokendell/tokens/rules` (`createDesignScale`) | its corner kinds, opacity steps, the paths that paint, the geometry and labs it leaves alone, its button files |
+| **design-scale**: every corner, colour, shadow, type size, duration, opacity and spacing in painting code comes from a token; `rounded-*` names a corner kind; buttons are filled or tinted | the `design-scale` preset of `@bokendell/standards` (`standards guard`) | its corner kinds, opacity steps, the paths that paint, the geometry and labs it leaves alone, its button files |
 | **contrast**: text and marks clear WCAG AA on their surfaces in both themes (alpha, layered surfaces and rings counted); status tones sit far enough apart in OKLab to tell apart | `@bokendell/tokens/contrast` | its palettes and its pairs |
 | **tokens:check**: every generated file (CSS, native tokens, DESIGN.md) matches what the generator writes now | `@bokendell/tokens/drift` | its generated outputs |
 
