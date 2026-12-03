@@ -45,7 +45,19 @@ review-change
 Default `high`; `xhigh` for auth/crypto/money/migrations, prior findings on these files, or a
 previous round that missed something real.
 
-## 4 · Sole reviewer — cover the runtime column too
+## 4 · The spec axis — did it build what was asked
+
+Patterns and correctness say whether the code is sound, not whether it is the change that was
+asked for. Find the originating ask (the Linear issue named in the branch or commits, the plan
+file, the PR body; if none exists, say "no spec" and skip this axis) and check the diff against it:
+
+- every requirement it names is met, or its absence is stated;
+- nothing it did not ask for rides along (an option, a flag, a refactor) without a reason;
+- where the code and the ask disagree, the finding names both and asks which is right.
+
+Report the spec axis beside the patterns and correctness findings, not folded into them.
+
+## 5 · Sole reviewer — cover the runtime column too
 
 There is no bugbot and no teammate. So beyond patterns:
 
@@ -59,7 +71,7 @@ There is no bugbot and no teammate. So beyond patterns:
 
 Say plainly in the write-up that this was the only review, so the reader calibrates.
 
-## 5 · `--agent-branch` — reviewing a cloud agent's work
+## 6 · `--agent-branch` — reviewing a cloud agent's work
 
 Ownership is "an agent"; mode is still fix (it's your repo), but the stance changes:
 
@@ -70,7 +82,7 @@ Ownership is "an agent"; mode is still fix (it's your repo), but the stance chan
 - Adopt what holds, redo what is thin, note disagreements in the plan file's `## Deviations`.
 - Never blind-merge the branch.
 
-## 6 · Loop
+## 7 · Loop
 
 `--until-clean --max-rounds=3`: run → fix → re-run on the delta only. Round 3 still dirty means
 escalate — that's a signal about the change, not the review.
