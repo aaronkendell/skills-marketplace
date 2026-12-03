@@ -21,12 +21,61 @@ standards:
     # optional: status: proposed, gap: "<why no fixture>", eval, ledger: YYYY-MM-DD, note
 ```
 
+## Two namespaces
+
+A registry lists the shared rules a repo turns on beside its own:
+
+- `shared:<preset>/<rule>`: a preset rule from `@bokendell/standards`, configured in the repo's
+  `standards.config.ts` (`presets`). Its fixture is `shared`.
+- `<repo>:<module>[/<rule>]`: a rule the repo wrote under its own `__arch__/`. Its fixture is the
+  module's planted `*.rules.test.ts`.
+
+`standards seed` adds an entry for every enabled rule the registry lacks; `standards check` fails on
+an enabled rule with no entry and on a `shared:` entry for a preset the repo has not turned on.
+
+## Presets
+
+| Preset | Rules | The repo passes |
+|---|---|---|
+| `hygiene` | aux-file-needs-primary, main-file-declarations, container-naming | main-file kinds, entry paths |
+| `comments` | comment-budget | pragmas, keeps; baseline starts at zero (`standards guard --update`) |
+| `docs` | dead-link, dead-path, missing-script, banned-vendor | banned vendors |
+| `design-scale` | radius, colour, shadow, type, motion, opacity, spacing from tokens; no outlined button | corner kinds, opacity steps, painting paths, skips, button files |
+| `copy` | trailing-period, no-semicolon, banned-words | copy props, copy tables, retired words |
+| `tests` | no-infra-module-mock, no-partial-workspace-mock | infra and workspace module patterns |
+
+The defaults (`hygiene`, `comments`, `docs`, `tests`) need no vocabulary. A repo with UI adds
+`design-scale` and `copy`. `standards guard` runs every enabled preset in one lane.
+
+## Promotion: a repo rule becomes a preset
+
+A rule starts in the repo that needs it. It graduates when a second repo would want it and the repo
+names in it can become config.
+
+1. **Name the vocabulary.** List every repo path, package name, word list and threshold the rule
+   reads. Each becomes an option with a neutral default (or none, when the rule is meaningless
+   without it). If a name cannot become config, the rule encodes the domain: it stays in the repo.
+2. **Move the rule and its planted test together** into `@bokendell/standards` (`src/packages/presets/<preset>.ts`
+   and its `.test.ts`). The planted cases move unchanged, run against a config shaped like the
+   source repo's, plus one case per new option. A rule with no planted test does not move.
+3. **Add it to a preset** (`PRESET_RULES`), or start a new preset when it fits none. Document its
+   options in the package README.
+4. **Switch the source repo**: its `__arch__/<rule>/` keeps only what is still its own. Either it
+   turns the preset on and its entries change from `<repo>:<rule>` to `shared:<preset>/<rule>`
+   (fixture `shared`), or it keeps a short local guard that calls the shared function with its
+   config under its own prefix (useful while its baseline or exceptions are large). Delete the
+   repo's copy of the rule in the same change; never keep two.
+5. **Release**: a changeset (minor) in core; other repos opt in by adding the preset to their config
+   and running `standards seed`.
+
+## What the check refuses
+
 `standards check` (or the repo's own wrapper) fails when:
 
 - an entry names a rule that does not exist, or sits on the wrong rung;
 - a fixture is missing, or a lint fixture does not raise its rule;
-- a rule exists with no entry: every swarm arch rule, every repo `__arch__` rule module and
-  sub-rule, every enabled oxlint rule, every pre-push lane;
+- a rule exists with no entry: every enabled preset rule, every swarm arch rule, every repo
+  `__arch__` rule module and sub-rule, every enabled oxlint rule, every pre-push lane;
 - a guard test (`*.guard.test.ts`, `*.rules.test.ts`) is not pointed at by any entry;
 - `fixtureGaps` is not the exact count (lower it when you plant one; never raise it).
 
@@ -36,6 +85,7 @@ Pick the cheapest rung that can enforce the standard.
 
 | Rung | `ruleId` | Fixture |
 |---|---|---|
+| `arch` (shared) | `shared:<preset>/<rule>`: a preset rule the repo turns on | `shared`: the planted test ships in `@bokendell/standards` |
 | `type` | `tsc:<Symbol>`: a branded type or proof | a `*.test-d.ts` whose `expectTypeOf` assertions `check-types` compiles |
 | `arch` | `swarm:<id>` (cross-repo, in swarm) or `<repo>:<module>[/<rule>]` (the repo's `__arch__`) | the module's planted `<module>.rules.test.ts` |
 | `lint` | `oxlint:<plugin>/<rule>`, `effect-ls:<diagnostic>` | a file under `docs/standards/fixtures/lint/` that must raise exactly this rule |
@@ -53,8 +103,9 @@ Under `<package>/src/__arch__/<rule>/`:
 3. `<rule>.guard.test.ts`: runs the rule over the repo with `createRepoScanner` from
    `@bokendell/standards/guard` and expects no findings. It runs in the vitest `guard` project.
 
-Shared rules (comment-budget, design-scale) keep their planted tests in core. The repo keeps a
-short guard that passes its config, and its own baseline.
+A shared rule is a preset (above): its planted test lives in core, and the repo turns it on with
+config. A repo may also call a preset's rule from its own guard with its own config and prefix
+(`@bokendell/standards/rules/<preset>`), as golf does while its baselines are large.
 
 ## Ratchets
 

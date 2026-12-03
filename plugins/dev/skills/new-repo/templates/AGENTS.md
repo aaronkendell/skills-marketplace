@@ -19,7 +19,7 @@ Work in flowstate mode (/flowstate). This file's rules win where they are more s
 
 ```bash
 pnpm install
-pnpm build · pnpm check-types · pnpm test
+pnpm check-types · pnpm test
 pnpm gate                   # the one run you may cite as proof a change is sound
 ```
 
@@ -28,9 +28,10 @@ pnpm gate                   # the one run you may cite as proof a change is soun
 - **Every standard is in `docs/standards.yaml`**: a new arch rule, oxlint rule or lane with no entry
   fails `pnpm check:standards`.
 - **Docs point at sources of truth.** Never copy routes, error codes, env vars or counts into a doc;
-  link the source. `pnpm check:docs` fails on a dead link or path, a missing script or a banned
-  vendor.
-- **Comments only shrink** (`comment-budget`). The purge method is the `dev:delete-comments` skill.
+  link the source. `pnpm guard` (the `docs` preset) fails on a dead link or path, a missing script
+  or a banned vendor.
+- **Comments only shrink** (the `comments` preset). The purge method is the `dev:delete-comments`
+  skill; after a purge, `pnpm exec standards guard --update` rewrites the baseline downward.
 - Format with `pnpm format` (oxfmt). Lint with `pnpm lint` (oxlint). Biome lints CSS and JSON only.
 - Use `--no-verify` on commits and pushes; the gate and CI run the checks.
 

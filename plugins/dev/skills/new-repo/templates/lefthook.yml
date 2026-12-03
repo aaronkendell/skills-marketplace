@@ -1,5 +1,5 @@
-# The gate's lanes. `pnpm gate` forces these; every lane writes evidence and has a
-# docs/standards.yaml entry (`lefthook:<name>`). Heavy lanes take a slot of the gate lock.
+# The gate's lanes. `pnpm gate` forces these; every lane has a docs/standards.yaml entry
+# (`lefthook:<name>`). Heavy lanes take a slot of the gate lock.
 pre-commit:
   jobs:
     - name: format
@@ -9,7 +9,7 @@ pre-push:
   jobs:
     - name: gate-evidence
       run: printf '%s\n' gate-evidence >> "${GATE_EVIDENCE:-.gate-evidence}"
-      tags: [static, lint, types, unit, guards]
+      tags: [static, lint, types, unit]
     - name: checks
       group:
         parallel: true
@@ -18,8 +18,8 @@ pre-push:
             run: pnpm exec standards check
             use_stdin: true
             tags: [static]
-          - name: docs
-            run: pnpm exec standards docs
+          - name: guard
+            run: pnpm exec standards guard
             use_stdin: true
             tags: [static]
           - name: gate-self-test
@@ -39,7 +39,3 @@ pre-push:
             run: sh node_modules/@bokendell/standards/src/packages/gate/gate-lock.sh "${GATE_LOCK:-.gate-lock}" sh -c "pnpm exec turbo run test --affected"
             use_stdin: true
             tags: [unit]
-          - name: guard-tests
-            run: sh node_modules/@bokendell/standards/src/packages/gate/gate-lock.sh "${GATE_LOCK:-.gate-lock}" sh -c "pnpm exec vitest run --project=guard"
-            use_stdin: true
-            tags: [guards]

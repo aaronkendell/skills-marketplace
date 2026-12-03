@@ -13,14 +13,13 @@ verified: YYYY-MM-DD
 
 | Folder | Holds | Load it |
 |--------|-------|---------|
-| `docs/architecture/` | How each part works today, one topic per file | When a task row or an ownership row names the file |
 | `docs/decisions/` | Numbered decision records, append-only; `TEMPLATE.md` says when to write one | For "why was X chosen"; never edit a past record |
-| `docs/runbooks/` | One page per alert or operation | When an alert or a task row points here |
-| `docs/planning/` | Active project work, one folder per project | Only the project you are working on |
-| `docs/research/` | Vendor and platform research, point in time | Only when a row names it |
-| `docs/archive/` | History and superseded docs | Never, unless asked |
-| `docs/standards/` | Planted fixtures for `docs/standards.yaml` | When adding or changing a standard |
 | `docs/GLOSSARY.md` | The domain words and where each lives in code | Before naming anything in a domain, or when a term is unclear |
+
+Add a row when you add a folder (the docs check fails on a row for a folder that does not exist).
+The usual ones: architecture (how each part works, one topic per file), runbooks (one page per
+alert or operation), planning (active projects), research (point-in-time), archive (never loaded
+unless asked) and standards (planted fixtures). See the marketplace's docs-layout pattern.
 
 Package and app guides live beside their code (`packages/*/README.md`, `apps/*/README.md`).
 
