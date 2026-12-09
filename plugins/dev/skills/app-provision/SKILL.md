@@ -1,211 +1,168 @@
 ---
 name: app-provision
-description: Provision a new app across Cloudflare, Infisical, Neon, Fly, Sentry, Grafana, Upstash and the rest — decide which vendors it needs, create what's scriptable, and print the manual checklist
+description: Provision a new app's vendors: decide which it needs, walk the manual steps (its Infisical org, the root secrets, the vendors with no API), run the root provisioning stack from the app's provision.json, then the app's own Alchemy stacks. Use for a new app, a new vendor on an existing app, or "provision", "set up Infisical / Cloudflare for <app>".
 ---
 
 # App Provisioning
 
-Stand up a new app's infrastructure and wire it into Infisical.
+Stand up a new app's infrastructure. Everything that can be code is code: Alchemy stacks built from
+`@bokendell/infra` (core). This skill is the order of operations and the steps no API can do.
 
-**Repo side first.** `dev:new-repo` creates the repo, config, catalog, standards, gate, design pack and CI
-wiring; this skill does the vendors. Provisioning needs the app name and Infisical project
-already decided, so run that one first. The `infisical.projectId` it writes is the value this
-skill's secrets hang off — a repo without it silently reads golf's secrets.
+**Repo side first.** `dev:new-repo` makes the repo from `project-template`, which already holds
+`provision.json` at the root and `packages/infra/` (an Alchemy stack, its own pnpm project). This skill
+fills them in and runs them.
 
-Ten of the fourteen vendors can be created via API; Inngest, Langfuse Cloud,
-RevenueCat projects and Expo cannot. **A provisioning run is never
-unattended** — do what's scriptable, then hand over an explicit checklist.
-Don't build toward full automation; the human is always in the loop.
+**Never unattended.** Do what's scriptable, list the manual steps, wait for the ids. Plan every stack
+(`alchemy plan`) and show the plan before any deploy. A session never deploys production; that is CI's job.
 
-Layout rules, reference syntax and the split-vs-share table live in
-`references/patterns/infisical.md`. Read it before writing any secret.
+Layout rules, reference syntax and the split-vs-share table live in `references/patterns/infisical.md`.
+Read it before writing any secret.
 
 ---
 
-## 0. Decide which vendors this app actually needs
+## 0. Decide which vendors this app needs
 
 Most apps need fewer than half the list. Ask before provisioning:
 
 | Vendor | Include when |
 |---|---|
-| Infisical, Cloudflare, Fly, Neon | always — secrets, DNS, hosting, database |
-| Upstash | there's caching, rate limiting, or a queue |
-| Sentry, Grafana | always — errors and telemetry |
+| Infisical, Cloudflare | always: secrets, Workers, DNS, state |
+| Neon | there's a database |
+| Fly | a long-running server that Workers can't host |
+| Upstash | caching, rate limiting, or a queue |
+| Sentry, Grafana | errors and telemetry |
 | Resend | the app sends email |
-| Inngest | there are crons or async workflows |
-| OpenRouter, Langfuse | there's LLM work (Langfuse only if you need tracing) |
-| PostHog | there's a product surface worth measuring |
-| Expo, RevenueCat, Apple | there's a mobile app / paid subscriptions |
-| Turbo, GitHub | always — CI |
+| Inngest | crons or async workflows |
+| OpenRouter, Langfuse | LLM work (Langfuse only for tracing) |
+| PostHog | a product surface worth measuring |
+| Expo, RevenueCat, Apple | a mobile app, paid subscriptions |
 
-Also decide **new vs reuse** per vendor. Free-per-tenant vendors get their own
-account; billed-per-tenant vendors share and isolate by project. See the
-tenancy table in the pattern doc — don't re-derive it here.
+Write the answer into `provision.json` at the repo root:
 
----
-
-## 1. Credentials this skill needs
-
-Infisical machine identities: `~/.config/bokendell/infisical.json`, keyed by
-project, with `bokendell` as the control plane. Everything below lives in
-**bokendell**, since these create resources rather than serve traffic.
-
-| Vendor | Secret | Scopes | Path |
-|---|---|---|---|
-| Cloudflare | `CLOUDFLARE_API_TOKEN` | Zone:Edit, DNS:Edit, R2:Edit, Tunnel:Edit, Account:Read | `/infrastructure/cloudflare` |
-| Neon | `NEON_API_KEY` | org-scoped | `/infrastructure/neon` |
-| Fly | `FLY_ORG_TOKEN` | org admin | `/infrastructure/fly` |
-| Sentry | `SENTRY_BOOTSTRAP_TOKEN` | `project:admin`, `org:read` | `/infrastructure/sentry` (one per Sentry org — a promoted app holds its own) |
-| Grafana | `GRAFANA_CLOUD_ACCESS_TOKEN` | `accesspolicies:write`, `stacks:write` | `/infrastructure/grafana` |
-| Upstash | `UPSTASH_MANAGEMENT_KEY` | account | `/infrastructure/upstash` |
-| PostHog | `POSTHOG_PERSONAL_API_KEY` | `organization:write`, `project:write` | `/infrastructure/posthog` |
-| OpenRouter | `OPENROUTER_PROVISIONING_KEY` | key management | `/infrastructure/openrouter` |
-| Resend | `RESEND_API_KEY` | full, **per account** | `/infrastructure/resend` |
-| GitHub | `GITHUB_PACKAGES_TOKEN` | `repo`, `workflow`, `admin:org` | `/infrastructure/github` |
-
-**Grafana is already covered.** `GRAFANA_BOOTSTRAP_TOKEN` carries
-`accesspolicies:write` + `stacks:write` on the bokendell stack, so per-app,
-per-environment OTLP tokens can be minted directly:
-
-```
-POST https://grafana.com/api/v1/accesspolicies?region=prod-us-west-0
-  { name, realms: [{ type: "stack", identifier: "<stack-id>" }],
-    scopes: ["metrics:write", "logs:write", "traces:write"] }
-POST /api/v1/accesspolicies/<id>/tokens        → the token value
+```json
+{ "app": "<app>", "repository": "<owner>/<repo>", "providers": ["cloudflare"] }
 ```
 
-Don't confuse it with `GRAFANA_STACK_ADMIN_TOKEN`, which is *inside*-stack
-scoped (service accounts, datasources) and 401s on access policies. Each
-Grafana stack needs its own bootstrap token — the bokendell one has no reach
-into golf's separate stack.
-
-**Known gaps** — create these before a first real run:
-
-- `CLOUDFLARE_API_TOKEN` — bokendell has none; the old one belonged to the
-  shared pre-split account. Per-app tokens exist and are live.
-- `NEON_API_KEY` — org keys were revoked in favour of project-scoped ones, so
-  the control plane can't create *new* projects. The copy in
-  `/infrastructure/github/actions` is **dead (401)**.
-- `SENTRY_BOOTSTRAP_TOKEN` — authenticates but resolves **zero organizations**,
-  so it can't create projects. Needs reissuing with `org:read` +
-  `project:admin` on the target org.
-- `UPSTASH_MANAGEMENT_KEY`, `OPENROUTER_PROVISIONING_KEY` — not yet created.
-
-If a token is missing, say so and stop for that vendor. Never fall back to
-another app's credential.
-
-### Verify before trusting
-
-Every one of these is a live API call away from being checked, and several
-"present" credentials turned out dead. Probe read-only before a run: Sentry
-`GET /api/0/organizations/`, Grafana `GET /api/v1/accesspolicies`, Fly GraphQL
-`{ organizations { nodes { slug } } }`, Neon `GET /api/v2/projects`, Cloudflare
-`GET /user/tokens/verify`, OpenRouter `GET /api/v1/key`, Resend `GET /domains`,
-PostHog `GET /api/organizations/`, Upstash `GET <rest-url>/ping`, Langfuse
-`GET /api/public/projects`.
-
-A token that authenticates is not a token that is *scoped correctly* — check
-what it can see, not just that it returns 200.
+`stages` defaults to `["development", "stage", "production"]`. Only `cloudflare` is a root provider so far;
+every other vendor is declared in the app's own stack (step 3).
 
 ---
 
-## 2. Sequence
+## 1. Manual steps (print them, wait for the answers)
 
-Order matters: Infisical first so everything downstream has somewhere to land,
-DNS last so nothing points at an app that isn't up.
+These have no API. Print the list for the vendors chosen, and don't go on until each is done.
 
-**Before creating anything, check whether the app already has a working one.**
-Probe the credential the app actually holds — ping the database, call the key's
-info endpoint — and skip on success. Do **not** infer "missing" from the
-resource not appearing under a name you'd have chosen: apps provisioned by hand
-use their own names and live in their own workspace or team, and several
-vendors here can't list resources they own. Getting this backwards overwrites a
-live credential with a new one, which is silent until something fails.
+**Once, in the root (`bokendell`) Infisical org, environment `production`:**
 
-1. **Infisical** — create the project, `development`/`stage`/`production`,
-   `/global` (`APP_ENV`, `APP_NAMESPACE`, `APP_DOMAIN`), and a machine
-   identity. Add it to `~/.config/bokendell/infisical.json`.
-2. **Neon** — project, then a `stage` branch off production. Write
-   `NEON_PROJECT_ID` and a project-scoped key per environment into
-   `/infrastructure/neon`; the branch connection string is the env's
-   `DATABASE_URL`.
-3. **Fly** — org (if splitting), then one app per environment
-   (`<app>-production`). Mint a **deploy token per app**
-   (`fly tokens create deploy -a <app>-<env>`) — that splits by environment for
-   free and beats an org token on least privilege.
-4. **Upstash** — one database per environment, moved to the app's team. Create
-   as **pay-as-you-go with a $20 budget**: `POST /v2/redis/database` with
-   `{plan: "payg", budget: 20, tls: true}`, then `POST /v2/redis/move-to-team`
-   with `{team_id, database_id}`. Never share a database across apps; key
-   collisions are silent, and three apps here were found sharing one.
+- [ ] `/providers/cloudflare`: `CLOUDFLARE_API_TOKEN` (needs Account API Tokens Write, so it can mint the
+      app's scoped tokens) and `CLOUDFLARE_ACCOUNT_ID`.
 
-   **Gotcha:** `GET /v2/redis/databases` lists only *personal* databases. Once a
-   database is moved to a team it vanishes from that endpoint, and `?team_id=`
-   doesn't bring it back — there's no documented way to list team-owned
-   databases. An empty response does **not** mean the account has none. Verify a
-   database by pinging its REST URL, not by looking for it in the list.
+**Per app:**
 
-   **Therefore: persist `database_id` from the create response**, as
-   `UPSTASH_DATABASE_ID` next to the credentials. It is the only handle for
-   `DELETE /v2/redis/database/{id}` later, and because team databases can't be
-   listed, a lost id means the database can only be removed from the console.
-   The hostname's numeric suffix is *not* the id.
-5. **Sentry** — one project per surface. Write DSNs to `/infrastructure/sentry`
-   as `SENTRY_DSN_<SURFACE>`, referenced from each app path.
-
-   Two token types, and confusing them is why a token can look fine and still
-   fail. An **Organization Auth Token** (`sntrys_…`, Settings → Auth Tokens) has
-   fixed CI-only permissions — that's what sourcemap upload and releases use. An
-   **Internal Integration** (Settings → Custom Integrations) has customizable
-   scopes and is the only way to get `project:admin` for *creating* projects. It
-   is not an OAuth app: it issues a token directly, no authorization flow. Use
-   its **token**, not its client secret — the secret only verifies webhooks.
-6. **Grafana** — mint an access-policy token scoped
-   `metrics:write,logs:write,traces:write`. Same stack is fine; separation is
-   by `service.namespace`. Write `GRAFANA_OTLP_{ENDPOINT,AUTH_HEADER}`.
-7. **OpenRouter** — **create the workspace first, then mint keys inside it.**
-   Keys issued before a workspace exists land in the personal account and have
-   to be moved by hand afterwards. One workspace per app, one key per
-   environment, each with its own spend cap — that cap is the isolation, so a
-   single app can't drain the shared balance.
-8. **Resend** — verify the domain, create an API key. Free tier is one domain
-   per account, so this usually means a fresh account and signup email.
-9. **PostHog** — a project (free tier: a new **org**), write the project API key.
-10. **Cloudflare** — DNS records, R2 buckets, tunnel routes. Last, so records
-    only appear once targets exist.
-
-Then **verify**: expand every reference and assert none resolve empty. A
-dangling reference is invisible otherwise. See the pattern doc.
+- [ ] **Infisical org.** One org per app, owned by an alias account (for example `you+<app>@gmail.com`),
+      with your main email invited. Infisical Cloud lets a user create only one org of their own, and has
+      no API to create one.
+- [ ] **One project** in that org, and an **`admin` machine identity** (Universal Auth, org Admin).
+- [ ] In the root org at `/apps/<app>/infisical` (`production`): `INFISICAL_PROJECT_ID`,
+      `INFISICAL_ADMIN_CLIENT_ID`, `INFISICAL_ADMIN_CLIENT_SECRET`.
+- [ ] **Inngest**: create the app (an alias account per app keeps each on its own free quota), then an
+      Event Key and Signing Key per environment into `/infrastructure/inngest`.
+- [ ] **Langfuse**: create an organization API key once (org settings). With it, projects and their keys
+      can be created by API; whether the free plan allows that is unconfirmed, so try it before assuming.
+- [ ] **RevenueCat**: create the project and a v2 secret key; apps, products and entitlements are code.
+- [ ] **Expo**: `eas init` in the mobile app, then `EXPO_TOKEN`.
+- [ ] **Apple**: the ASC key, if there's a mobile app; bundle ids and the listing are code.
+- [ ] **Signup emails** for a vendor that needs its own account: Cloudflare Email Routing catch-all, distinct
+      local parts, not `+` aliases (some vendors reject `+`).
 
 ---
 
-## 3. Manual checklist to print
+## 2. Run the root provisioning stack
 
-Always output this — these have no provisioning API:
+The root stack (`@bokendell/infra/provision`) does what is identical for every app, reading
+`provision.json`. It runs from the laptop with the `bokendell` identity (`INFISICAL_CLIENT_ID_BOKENDELL`
+and `_SECRET`) and `INFISICAL_TOKEN` unset; it logs in to the app's org as that org's admin. The stack file
+and its providers are in core's `packages/shared/infra/README.md` ("Provisioning an app").
 
-- [ ] **Inngest** — create the app, then Event Key + Signing Key per
-      environment; paste into `/infrastructure/inngest`.
-- [ ] **Langfuse Cloud** — create org + project by hand (the admin API is
-      Enterprise self-host only); paste keys into `/infrastructure/langfuse`.
-- [ ] **RevenueCat** — create the project in the dashboard and a v2 secret key;
-      apps, products and entitlements can then be scripted.
-- [ ] **Expo** — `eas init` in the mobile app, then set `EXPO_TOKEN`.
-- [ ] **Apple** — bundle ids, certificates, ASC key, if there's a mobile app.
-- [ ] Signup emails for any vendor needing its own account — route via
-      Cloudflare Email Routing catch-all, distinct local parts, not `+` aliases.
+It declares, in the app's project:
+
+- the environments (the new project's `dev`, `staging`, `prod` renamed to the stages) and, in each,
+  `/apps`, `/infrastructure`, `/infrastructure/access` and `/infrastructure/cloudflare`;
+- `<app>-ci`: GitHub OIDC bound to `repo:<owner>/<repo>:*`, `viewer` plus a `ci-deploy` privilege that
+  writes under `/infrastructure/**` and `/apps/**`, and nothing else;
+- `<app>-local`: Universal Auth, `admin`, for the laptop;
+- per stage, a Cloudflare account token `<app>-<stage>`, with `CLOUDFLARE_ACCOUNT_ID` and a generated
+  `ALCHEMY_PASSWORD` (written only when absent).
+
+It writes back to the root's `/apps/<app>/infisical`: `INFISICAL_CI_IDENTITY_ID`,
+`INFISICAL_LOCAL_CLIENT_ID`, `INFISICAL_LOCAL_CLIENT_SECRET`. Nothing in Infisical is deleted on removal.
+
+Then, by hand until it is automated:
+
+- [ ] Set `projectId` in the app's `packages/infra/src/app.ts` to `INFISICAL_PROJECT_ID`.
+- [ ] Add the local identity to `~/.config/bokendell/infisical.json` under the app's name.
+- [ ] Set the GitHub secret `INFISICAL_IDENTITY_ID` to `INFISICAL_CI_IDENTITY_ID` (a secret, not a variable: see the pattern doc).
+
+Infisical's free plan counts **5 identities per org, humans and machines together**: the alias, your main
+email, `<app>-ci` and `<app>-local` leave one spare (for example a read-only cloud-agents identity). Free
+also means unlimited projects, 3 environments, and no custom roles (an additional privilege on a built-in
+role is the way to narrow a grant).
+
+---
+
+## 3. The app's own stacks
+
+Everything else is declared in the app's `packages/infra`, from core's subpaths:
+`@bokendell/infra/neon/database`, `/neon/pg-role`, `/upstash`, `/resend`, `/sentry`, `/grafana`,
+`/posthog`, `/openrouter/workspace`, `/openrouter/key`, `/inngest`, `/langfuse`, `/expo`, `/revenuecat`,
+`/apple/*`, `/fly`, `/r2`, and `/infisical/*` to write outputs back. Golf's providers stack is the full
+example; house's `infra/` the Cloudflare-only one.
+
+Each vendor's root credential comes from the root org at `/providers/<vendor>`; the app's stack mints a
+scoped key from it and writes that into the app's own org. Never fall back to another app's credential: if a
+root credential is missing, say so and stop for that vendor.
+
+Plan first (`pnpm plan:app --stage stage`), show the plan, then deploy `stage`. Production deploys from CI.
+
+**Before creating anything, check whether the app already has a working one.** Probe the credential the
+app holds (ping the database, call the key's info endpoint) and adopt it. Do not infer "missing" from a
+name you'd have chosen: apps provisioned by hand use their own names, and several vendors can't list what
+they own. Getting this backwards overwrites a live credential, which is silent until something fails.
+
+### Vendor notes
+
+- **Upstash.** One database per environment; never share one across apps (key collisions are silent).
+  `GET /v2/redis/databases` lists only personal databases: a database moved to a team vanishes from it.
+  Keep `database_id` from the create response; a lost id means the database can only be removed in the
+  console. Verify by pinging its REST URL.
+- **Sentry.** An Organization Auth Token (`sntrys_…`) is CI-only (sourcemaps, releases). Creating projects
+  needs an Internal Integration's token with `project:admin`; use its token, not its client secret.
+- **Grafana.** Per-app OTLP tokens are access policies (`metrics:write`, `logs:write`, `traces:write`) on
+  the stack, minted with a cloud token that has `accesspolicies:write`. `GRAFANA_STACK_ADMIN_TOKEN` is
+  inside-stack only and 401s on access policies.
+- **OpenRouter.** Create the workspace first, then keys inside it; a key minted before the workspace lands
+  in the personal account. One workspace per app, a spend cap per key.
+- **Resend.** Free is one domain per account, so a new app usually means a new account.
+- **PostHog.** Free is one project per org; pay-as-you-go with a $0 limit allows six.
+- **Cloudflare.** Account tokens are account-wide: Workers permissions can't be scoped to one app.
+
+### Verify
+
+A token that authenticates is not one that's scoped correctly: check what it can see. Read-only probes:
+Sentry `GET /api/0/organizations/`, Grafana `GET /api/v1/accesspolicies`, Neon `GET /api/v2/projects`,
+Cloudflare `GET /user/tokens/verify`, OpenRouter `GET /api/v1/key`, Resend `GET /domains`, PostHog
+`GET /api/organizations/`, Upstash `GET <rest-url>/ping`, Langfuse `GET /api/public/projects`.
+
+Then expand every Infisical reference and assert none resolves empty. A dangling reference is invisible
+otherwise.
 
 ---
 
 ## 4. Promoting or transferring later
 
-Starting shared and splitting later is the intended path:
+- **Neon**: transfer between orgs; the connection string doesn't change.
+- **Fly**: `fly apps move -o <org>`.
+- **Cloudflare**: move the zone; registrar locks can delay this about 10 days after a transfer.
+- **Infisical**: no transfer. The app's org is already its own: hand over the alias account.
 
-- **Neon** — transfer between orgs; the connection string doesn't change.
-- **Fly** — `fly apps move -o <org>`.
-- **Cloudflare** — move the zone; registrar locks can delay this ~10 days after
-  a transfer or registration, so start early.
-- **Infisical** — no transfer feature. Recreate the project by script and
-  rewrite references in lockstep with the paths they point at, or every `${…}`
-  silently resolves empty in the new project.
-
-Verify after every migration. The whole class of bug here is silent.
+Verify after every migration. This whole class of bug is silent.

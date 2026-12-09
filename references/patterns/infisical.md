@@ -180,8 +180,10 @@ account, which forces a second email:
 
 - **Resend** — 1 domain per free account. Confirmed.
 - **Grafana Cloud** — a second stack generally means a second org. Check at signup.
-- **Infisical** — free is 3 projects per org. Check whether your plan allows a
-  second org on the same login before assuming.
+- **Infisical** — free is unlimited projects but **5 identities per org**, humans
+  and machines together, and 3 environments. Infisical Cloud lets a login own
+  only one org, so each app's org is owned by an alias account with the main
+  email invited.
 
 Use **Cloudflare Email Routing** (free, catch-all) rather than paying for
 mailboxes: `resend@<app-domain>` → your real inbox. Prefer distinct local parts
@@ -208,11 +210,11 @@ What a provisioning run can actually do unattended:
 | RevenueCat | apps/products/entitlements — **not projects** | dashboard |
 | Expo | `eas init` | partial |
 | Inngest | ✗ dashboard only | ✗ |
-| Langfuse Cloud | ✗ admin API is Enterprise self-host only | ✗ |
+| Langfuse Cloud | projects + keys with an **org API key** (free plan unconfirmed) | ✓ with the org key |
 
-Inngest and Langfuse have no provisioning API, RevenueCat can't create
+Inngest has no provisioning API, Langfuse needs an org API key made by hand, RevenueCat can't create
 projects, and Expo is a CLI init — so a new app **always** has manual steps. A
-provisioning run should do the ten it can and print a checklist for the rest,
+provisioning run should do what it can and print a checklist for the rest,
 rather than pretending to be unattended.
 
 ---
