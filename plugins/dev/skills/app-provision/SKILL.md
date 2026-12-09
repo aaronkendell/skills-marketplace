@@ -54,7 +54,7 @@ These have no API. Print the list for the vendors chosen, and don't go on until 
 
 **Once, in the root (`bokendell`) Infisical org, environment `production`:**
 
-- [ ] `/infrastructure/cloudflare`: `CLOUDFLARE_API_TOKEN` (needs Account API Tokens Write, so it can mint the
+- [ ] `/infrastructure/cloudflare`: `CLOUDFLARE_ROOT_API_TOKEN` (beside the org's own deploy token; needs Account API Tokens Write, so it can mint the
       app's scoped tokens) and `CLOUDFLARE_ACCOUNT_ID`.
 
 **Per app:**
