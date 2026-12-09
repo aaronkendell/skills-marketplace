@@ -54,7 +54,7 @@ These have no API. Print the list for the vendors chosen, and don't go on until 
 
 **Once, in the root (`bokendell`) Infisical org, environment `production`:**
 
-- [ ] `/providers/cloudflare`: `CLOUDFLARE_API_TOKEN` (needs Account API Tokens Write, so it can mint the
+- [ ] `/infrastructure/cloudflare`: `CLOUDFLARE_API_TOKEN` (needs Account API Tokens Write, so it can mint the
       app's scoped tokens) and `CLOUDFLARE_ACCOUNT_ID`.
 
 **Per app:**
@@ -118,7 +118,7 @@ Everything else is declared in the app's `packages/infra`, from core's subpaths:
 `/apple/*`, `/fly`, `/r2`, and `/infisical/*` to write outputs back. Golf's providers stack is the full
 example; house's `infra/` the Cloudflare-only one.
 
-Each vendor's root credential comes from the root org at `/providers/<vendor>`; the app's stack mints a
+Each vendor's root credential comes from the root org at `/infrastructure/<vendor>`; the app's stack mints a
 scoped key from it and writes that into the app's own org. Never fall back to another app's credential: if a
 root credential is missing, say so and stop for that vendor.
 
