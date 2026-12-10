@@ -43,8 +43,11 @@ Write the answer into `provision.json` at the repo root:
 { "app": "<app>", "repository": "<owner>/<repo>", "providers": ["cloudflare"] }
 ```
 
-`stages` defaults to `["development", "stage", "production"]`. Only `cloudflare` is a root provider so far;
-every other vendor is declared in the app's own stack (step 3).
+`stages` defaults to `["development", "stage", "production"]`. Root providers: `cloudflare`, `sentry`,
+`grafana`, `posthog`, `openrouter`, `resend`, `upstash`. Each of those has **one shared org or
+account at the bokendell level**: the app gets its own project in it and a scoped credential per stage (step
+2), and can move to its own org later (step 4). Neon and Fly are declared in the app's own stack (step 3);
+Langfuse, Expo, Inngest, RevenueCat and Apple stay manual (step 1).
 
 ---
 
@@ -56,6 +59,20 @@ These have no API. Print the list for the vendors chosen, and don't go on until 
 
 - [ ] `/infrastructure/cloudflare`: `CLOUDFLARE_ROOT_API_TOKEN` (beside the org's own deploy token; needs Account API Tokens Write, so it can mint the
       app's scoped tokens) and `CLOUDFLARE_ACCOUNT_ID`.
+- [ ] **Langfuse, per app** (organization API keys, the only way to create projects, are Enterprise only):
+      create project `<app>` in the shared org, a project API key per stage (Project settings, API keys), and put
+      `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL` in the app's `/infrastructure/langfuse`
+      for each environment. Listing `langfuse` in `providers` fails with this step.
+- [ ] Only for the vendors any app lists, each in `/infrastructure/<vendor>`:
+
+| Vendor | Keys | Where, minimum scope |
+|---|---|---|
+| sentry | `SENTRY_MANAGEMENT_TOKEN`, `SENTRY_ORG` | Internal Integration token (Settings, Developer Settings) with Project Admin, Team Read and Issue & Event Read; the org slug (`bokendell`). Each app gets its own team `<app>`; `sentryProjects` (e.g. `["api", "app"]`) makes `<app>-<component>` projects and `SENTRY_DSN_<COMPONENT>` |
+| grafana | `GRAFANA_CLOUD_ACCESS_POLICY_TOKEN`, `GRAFANA_STACK_ID`, `GRAFANA_REGION`, `GRAFANA_OTLP_ENDPOINT`, `GRAFANA_OTLP_INSTANCE_ID` | a Cloud access policy token with `accesspolicies:read`, `:write`, `:delete`; stack id, region and OTLP endpoint and instance id from the stack's OpenTelemetry page |
+| posthog | `POSTHOG_MANAGEMENT_KEY`, `POSTHOG_ORGANIZATION_ID`, `POSTHOG_HOST` | personal API key with Project Write and Organization Read (organization scope); the org id; `https://us.i.posthog.com` (the SDK host). The org must be on pay-as-you-go (6 projects; set every product's billing limit to $0 to stay free). Each app gets one project for all stages plus `POSTHOG_ENVIRONMENT` per stage: register it as the `environment` super property and filter on it. Each stage also gets `POSTHOG_SECRET_KEY`, a `phs_` project secret key with `feature_flag:read` for server-side flag evaluation |
+| openrouter | `OPENROUTER_PROVISIONING_KEY` | a provisioning key (Settings, Provisioning Keys); already in the root |
+| resend | `RESEND_API_KEY`, `RESEND_DOMAIN_ID` | a full-access key on the bokendell team; the id of the shared sending domain (bokendell.com), so every app key sends only from it |
+| upstash | `UPSTASH_EMAIL`, `UPSTASH_MANAGEMENT_API_KEY` | the account email and a management API key (Account, Management API) of a native pay-as-you-go account with a card on file |
 
 **Per app:**
 
@@ -67,8 +84,6 @@ These have no API. Print the list for the vendors chosen, and don't go on until 
       `INFISICAL_ADMIN_CLIENT_ID`, `INFISICAL_ADMIN_CLIENT_SECRET`.
 - [ ] **Inngest**: create the app (an alias account per app keeps each on its own free quota), then an
       Event Key and Signing Key per environment into `/infrastructure/inngest`.
-- [ ] **Langfuse**: create an organization API key once (org settings). With it, projects and their keys
-      can be created by API; whether the free plan allows that is unconfirmed, so try it before assuming.
 - [ ] **RevenueCat**: create the project and a v2 secret key; apps, products and entitlements are code.
 - [ ] **Expo**: `eas init` in the mobile app, then `EXPO_TOKEN`.
 - [ ] **Apple**: the ASC key, if there's a mobile app; bundle ids and the listing are code.
@@ -92,7 +107,12 @@ It declares, in the app's project:
   project (the org is the app's alone);
 - `<app>-local`: Universal Auth, `admin`, for the laptop;
 - per stage, a Cloudflare account token `<app>-<stage>`, with `CLOUDFLARE_ACCOUNT_ID` and a generated
-  `ALCHEMY_PASSWORD` (written only when absent).
+  `ALCHEMY_PASSWORD` (written only when absent);
+- for each other vendor listed, in the shared bokendell org or account: Sentry project `<app>` and a client
+  key per stage; a Grafana access policy `<app>` and a token per stage; PostHog project `<app>` (one for every
+  stage); OpenRouter workspace `<app>` and a key per stage
+  capped at $10 a month; a Resend sending key per stage; an Upstash database `<app>-<stage>` in the shared account (management keys cannot see team databases, and a user can create only 5 teams; move it with `move-to-team` at hand-off), capped at `upstashBudget` USD a month (a new database gets 20 when unset; an adopted one keeps its own). The values go to
+  the app's `/infrastructure/<vendor>` in each environment; the table is in core's infra README.
 
 It writes back to the root's `/apps/<app>/infisical`: `INFISICAL_CI_IDENTITY_ID`,
 `INFISICAL_LOCAL_CLIENT_ID`, `INFISICAL_LOCAL_CLIENT_SECRET`. Nothing in Infisical is deleted on removal.
@@ -164,5 +184,16 @@ otherwise.
 - **Fly**: `fly apps move -o <org>`.
 - **Cloudflare**: move the zone; registrar locks can delay this about 10 days after a transfer.
 - **Infisical**: no transfer. The app's org is already its own: hand over the alias account.
+- **Sentry**: Project Settings, Transfer Project, to the other org's owner email. Needs Owner in the source
+  org; cross-region moves can fail. DSNs survive the move (unconfirmed: verify events still arrive).
+- **PostHog**: project settings, move to another org you own or admin in, same region. The source org must
+  keep at least one project (unconfirmed). The free plan allows one project per org.
+- **Langfuse**: project settings, transfer to another org (needs `projects:transfer_org`).
+- **Upstash**: `POST /v2/redis/move-to-team` moves a database to a team; moving to another account is
+  unconfirmed. Free accounts get one database, so a shared account needs pay-as-you-go.
+- **Resend**: no project to move; the domain moves by Domain Claim on the new team (DNS TXT check), keys are
+  re-minted there.
+- **OpenRouter**: no workspace transfer between organizations: make a new org, re-mint the keys.
+- **Grafana**: no stack transfer found (unconfirmed); a new stack means new policies and tokens.
 
 Verify after every migration. This whole class of bug is silent.
