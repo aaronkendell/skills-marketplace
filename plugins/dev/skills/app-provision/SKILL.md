@@ -88,8 +88,8 @@ It declares, in the app's project:
 
 - the environments (the new project's `dev`, `staging`, `prod` renamed to the stages) and, in each,
   `/apps`, `/infrastructure`, `/infrastructure/access` and `/infrastructure/cloudflare`;
-- `<app>-ci`: GitHub OIDC bound to `repo:<owner>/<repo>:*`, `viewer` plus a `ci-deploy` privilege that
-  writes under `/infrastructure/**` and `/apps/**`, and nothing else;
+- `<app>-ci`: GitHub OIDC bound to `repo:<owner>/<repo>:*`, `member`, reading and writing the app's
+  project (the org is the app's alone);
 - `<app>-local`: Universal Auth, `admin`, for the laptop;
 - per stage, a Cloudflare account token `<app>-<stage>`, with `CLOUDFLARE_ACCOUNT_ID` and a generated
   `ALCHEMY_PASSWORD` (written only when absent).
@@ -104,9 +104,9 @@ Then, by hand until it is automated:
 - [ ] Set the GitHub secret `INFISICAL_IDENTITY_ID` to `INFISICAL_CI_IDENTITY_ID` (a secret, not a variable: see the pattern doc).
 
 Infisical's free plan counts **5 identities per org, humans and machines together**: the alias, your main
-email, `<app>-ci` and `<app>-local` leave one spare (for example a read-only cloud-agents identity). Free
-also means unlimited projects, 3 environments, and no custom roles (an additional privilege on a built-in
-role is the way to narrow a grant).
+email, `admin`, `<app>-ci` and `<app>-local` make exactly five. Free also means unlimited projects, 3
+environments and no custom roles, and new projects refuse additional privileges: a built-in role is the only
+grant.
 
 ---
 
