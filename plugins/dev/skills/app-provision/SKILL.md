@@ -104,6 +104,16 @@ pnpm --filter @bokendell/infra provision <app> plan     # ~/repos/bokendell/<app
 pnpm --filter @bokendell/infra provision <app> deploy   # after the user approves the plan
 ```
 
+Made by hand first, once per app (Infisical has no API for these, and no identity can grant itself a project):
+
+- [ ] The app's Infisical org and its one project.
+- [ ] `<app>-admin`: a machine identity, org role Admin, Universal Auth.
+- [ ] On that identity's page, **Add to Product** → the app's project → Admin. Org Admin alone does not reach
+      the project's secrets; without this every run fails with 403.
+- [ ] Its client ID, a client secret and the project ID in the root's `/apps/<app>/infisical`
+      (`INFISICAL_ADMIN_CLIENT_ID`, `INFISICAL_ADMIN_CLIENT_SECRET`, `INFISICAL_PROJECT_ID`). Turn on its
+      delete protection: the setup depends on it.
+
 It logs in as the `bokendell` account in `~/.config/bokendell/infisical.json`, then to the app's org as
 that org's admin; state is in `~/.config/bokendell/provision-state/root`. Details are in core's
 `packages/shared/infra/README.md` ("Provisioning an app").
@@ -112,11 +122,13 @@ It declares, in the app's project:
 
 - the environments (the new project's `dev`, `staging`, `prod` renamed to the stages) and, in each,
   `/apps`, `/infrastructure`, `/infrastructure/access` and `/infrastructure/cloudflare`;
-- `<app>-ci`: GitHub OIDC bound to `repo:<owner>/<repo>:*`, `member`, reading and writing the app's
-  project (the org is the app's alone);
-- `<app>-local`: Universal Auth, `admin`, for the laptop, adopted by name (rename an existing admin identity
-  to `<app>-local` rather than adding one when the org is near its identity limit);
-- the repository's Actions secret `INFISICAL_IDENTITY_ID` = `<app>-ci`;
+- three identities named by role, adopted by name (rename an existing one rather than adding one; the run
+  renames identities it already holds in state):
+  - `<app>-admin` (above): the runner's own login, nothing else uses it;
+  - `<app>-member`: Universal Auth, project `member`, for people and agents, with one client secret per use
+    named in `memberSecrets` (default `mac`, `cloud-agents`), so each can be revoked alone;
+  - `<app>-reader`: GitHub OIDC bound to `repo:<owner>/<repo>:*`, project `viewer`, for CI;
+- the repository's Actions secret `INFISICAL_IDENTITY_ID` = `<app>-reader` (a secret, not a variable);
 - per stage, a Cloudflare account token `<app>-<stage>`, with `CLOUDFLARE_ACCOUNT_ID` and a generated
   `ALCHEMY_PASSWORD` (written only when absent);
 - for each other vendor listed, in the shared bokendell org or account: Sentry project `<app>` and a client
@@ -125,16 +137,18 @@ It declares, in the app's project:
   capped at $10 a month; a Resend sending key per stage; an Upstash database `<app>-<stage>` in the shared account (management keys cannot see team databases, and a user can create only 5 teams; move it with `move-to-team` at hand-off), capped at `upstashBudget` USD a month (a new database gets 20 when unset; an adopted one keeps its own). The values go to
   the app's `/infrastructure/<vendor>` in each environment; the table is in core's infra README.
 
-It writes back to the root's `/apps/<app>/infisical`: `INFISICAL_CI_IDENTITY_ID`,
-`INFISICAL_LOCAL_CLIENT_ID`, `INFISICAL_LOCAL_CLIENT_SECRET`. Nothing in Infisical is deleted on removal.
+It writes back to the root's `/apps/<app>/infisical`: `INFISICAL_READER_IDENTITY_ID`,
+`INFISICAL_MEMBER_CLIENT_ID` and `INFISICAL_MEMBER_CLIENT_SECRET_<USE>` per use. Nothing in Infisical is deleted on removal.
 
 Then, by hand until it is automated:
 
 - [ ] Set `projectId` in the app's `packages/infra/src/app.ts` to `INFISICAL_PROJECT_ID`.
-- [ ] Add the local identity to `~/.config/bokendell/infisical.json` under the app's name.
+- [ ] Give each place its member secret: the `mac` one to `~/.config/bokendell/infisical.json` under the
+      app's name, the `cloud-agents` one to the cloud environments.
 
 Infisical's free plan counts **5 identities per org, humans and machines together**: the alias, your main
-email, `admin`, `<app>-ci` and `<app>-local` make exactly five. Free also means unlimited projects, 3
+email, `<app>-admin`, `<app>-member` and `<app>-reader` make exactly five, so delete a leftover identity
+before adding one (protected ones need delete protection turned off first, by hand). Free also means unlimited projects, 3
 environments and no custom roles, and new projects refuse additional privileges: a built-in role is the only
 grant.
 
