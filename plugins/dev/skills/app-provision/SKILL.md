@@ -72,7 +72,7 @@ These have no API. Print the list for the vendors chosen, and don't go on until 
 | posthog | `POSTHOG_MANAGEMENT_KEY`, `POSTHOG_ORGANIZATION_ID`, `POSTHOG_HOST` | personal API key with Project Write and Organization Read (organization scope); the org id; `https://us.i.posthog.com` (the SDK host). The org must be on pay-as-you-go (6 projects; set every product's billing limit to $0 to stay free). Each app gets one project for all stages plus `POSTHOG_ENVIRONMENT` per stage: register it as the `environment` super property and filter on it. Each stage also gets `POSTHOG_SECRET_KEY`, a `phs_` project secret key with `feature_flag:read` for server-side flag evaluation |
 | openrouter | `OPENROUTER_PROVISIONING_KEY` | a provisioning key (Settings, Provisioning Keys); already in the root |
 | resend | `RESEND_API_KEY`, `RESEND_DOMAIN_ID` | a full-access key on the bokendell team; the id of the shared sending domain (bokendell.com), so every app key sends only from it |
-| upstash | `UPSTASH_EMAIL`, `UPSTASH_MANAGEMENT_API_KEY` | the account email and a management API key (Account, Management API) |
+| upstash | `UPSTASH_EMAIL`, `UPSTASH_MANAGEMENT_API_KEY` | the account email and a management API key (Account, Management API) of a native pay-as-you-go account with a card on file |
 
 **Per app:**
 
@@ -111,7 +111,7 @@ It declares, in the app's project:
 - for each other vendor listed, in the shared bokendell org or account: Sentry project `<app>` and a client
   key per stage; a Grafana access policy `<app>` and a token per stage; PostHog project `<app>` (one for every
   stage); OpenRouter workspace `<app>` and a key per stage
-  capped at $10 a month; a Resend sending key per stage; an Upstash database `<app>-<stage>`. The values go to
+  capped at $10 a month; a Resend sending key per stage; an Upstash team `<app>` (the card copied) with a database `<app>-<stage>` in it, capped at `upstashBudget` USD a month (default 20). The values go to
   the app's `/infrastructure/<vendor>` in each environment; the table is in core's infra README.
 
 It writes back to the root's `/apps/<app>/infisical`: `INFISICAL_CI_IDENTITY_ID`,
