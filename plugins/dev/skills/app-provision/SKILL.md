@@ -58,7 +58,9 @@ These have no API. Print the list for the vendors chosen, and don't go on until 
 **Once, in the root (`bokendell`) Infisical org, environment `production`:**
 
 - [ ] `/infrastructure/cloudflare`: `CLOUDFLARE_ROOT_API_TOKEN` (beside the org's own deploy token; needs Account API Tokens Write, so it can mint the
-      app's scoped tokens) and `CLOUDFLARE_ACCOUNT_ID`.
+      app's scoped tokens; without it the stack uses `CLOUDFLARE_API_TOKEN`) and `CLOUDFLARE_ACCOUNT_ID`.
+- [ ] `/infrastructure/github`: `GITHUB_PROVISIONING_TOKEN`, a fine-grained token on the app repositories with
+      Secrets read and write (sets `INFISICAL_IDENTITY_ID`).
 - [ ] **Langfuse, per app** (organization API keys, the only way to create projects, are Enterprise only):
       create project `<app>` in the shared org, a project API key per stage (Project settings, API keys), and put
       `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL` in the app's `/infrastructure/langfuse`
@@ -67,7 +69,7 @@ These have no API. Print the list for the vendors chosen, and don't go on until 
 
 | Vendor | Keys | Where, minimum scope |
 |---|---|---|
-| sentry | `SENTRY_MANAGEMENT_TOKEN`, `SENTRY_ORG` | Internal Integration token (Settings, Developer Settings) with Project Admin, Team Read and Issue & Event Read; the org slug (`bokendell`). Each app gets its own team `<app>`; `sentryProjects` (e.g. `["api", "app"]`) makes `<app>-<component>` projects and `SENTRY_DSN_<COMPONENT>` |
+| sentry | `SENTRY_MANAGEMENT_TOKEN`, `SENTRY_ORG`, `SENTRY_AUTH_TOKEN` | Internal Integration token (Settings, Developer Settings) with Project Admin, Team Read and Issue & Event Read; the org slug (`bokendell`); one org auth token `bokendell-ci` (Settings, Auth Tokens: only a person can mint it), copied to every app for source-map uploads. Each app gets its own team `<app>`; `sentryProjects` (e.g. `["api", "app"]`) makes `<app>-<component>` projects and `SENTRY_DSN_<COMPONENT>` |
 | grafana | `GRAFANA_CLOUD_ACCESS_POLICY_TOKEN`, `GRAFANA_STACK_ID`, `GRAFANA_REGION`, `GRAFANA_OTLP_ENDPOINT`, `GRAFANA_OTLP_INSTANCE_ID` | a Cloud access policy token with `accesspolicies:read`, `:write`, `:delete`; stack id, region and OTLP endpoint and instance id from the stack's OpenTelemetry page |
 | posthog | `POSTHOG_MANAGEMENT_KEY`, `POSTHOG_ORGANIZATION_ID`, `POSTHOG_HOST` | personal API key with Project Write and Organization Read (organization scope); the org id; `https://us.i.posthog.com` (the SDK host). The org must be on pay-as-you-go (6 projects; set every product's billing limit to $0 to stay free). Each app gets one project for all stages plus `POSTHOG_ENVIRONMENT` per stage: register it as the `environment` super property and filter on it. Each stage also gets `POSTHOG_SECRET_KEY`, a `phs_` project secret key with `feature_flag:read` for server-side flag evaluation |
 | openrouter | `OPENROUTER_PROVISIONING_KEY` | a provisioning key (Settings, Provisioning Keys); already in the root |
@@ -95,9 +97,16 @@ These have no API. Print the list for the vendors chosen, and don't go on until 
 ## 2. Run the root provisioning stack
 
 The root stack (`@bokendell/infra/provision`) does what is identical for every app, reading
-`provision.json`. It runs from the laptop with the `bokendell` identity (`INFISICAL_CLIENT_ID_BOKENDELL`
-and `_SECRET`) and `INFISICAL_TOKEN` unset; it logs in to the app's org as that org's admin. The stack file
-and its providers are in core's `packages/shared/infra/README.md` ("Provisioning an app").
+`provision.json`. It runs from the laptop that holds the root credentials, from core:
+
+```bash
+pnpm --filter @bokendell/infra provision <app> plan     # ~/repos/bokendell/<app>/provision.json
+pnpm --filter @bokendell/infra provision <app> deploy   # after the user approves the plan
+```
+
+It logs in as the `bokendell` account in `~/.config/bokendell/infisical.json`, then to the app's org as
+that org's admin; state is in `~/.config/bokendell/provision-state/root`. Details are in core's
+`packages/shared/infra/README.md` ("Provisioning an app").
 
 It declares, in the app's project:
 
@@ -105,7 +114,9 @@ It declares, in the app's project:
   `/apps`, `/infrastructure`, `/infrastructure/access` and `/infrastructure/cloudflare`;
 - `<app>-ci`: GitHub OIDC bound to `repo:<owner>/<repo>:*`, `member`, reading and writing the app's
   project (the org is the app's alone);
-- `<app>-local`: Universal Auth, `admin`, for the laptop;
+- `<app>-local`: Universal Auth, `admin`, for the laptop, adopted by name (rename an existing admin identity
+  to `<app>-local` rather than adding one when the org is near its identity limit);
+- the repository's Actions secret `INFISICAL_IDENTITY_ID` = `<app>-ci`;
 - per stage, a Cloudflare account token `<app>-<stage>`, with `CLOUDFLARE_ACCOUNT_ID` and a generated
   `ALCHEMY_PASSWORD` (written only when absent);
 - for each other vendor listed, in the shared bokendell org or account: Sentry project `<app>` and a client
@@ -121,7 +132,6 @@ Then, by hand until it is automated:
 
 - [ ] Set `projectId` in the app's `packages/infra/src/app.ts` to `INFISICAL_PROJECT_ID`.
 - [ ] Add the local identity to `~/.config/bokendell/infisical.json` under the app's name.
-- [ ] Set the GitHub secret `INFISICAL_IDENTITY_ID` to `INFISICAL_CI_IDENTITY_ID` (a secret, not a variable: see the pattern doc).
 
 Infisical's free plan counts **5 identities per org, humans and machines together**: the alias, your main
 email, `admin`, `<app>-ci` and `<app>-local` make exactly five. Free also means unlimited projects, 3
