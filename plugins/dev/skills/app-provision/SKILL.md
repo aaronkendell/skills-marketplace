@@ -63,7 +63,7 @@ These have no API. Print the list for the vendors chosen, and don't go on until 
 
 | Vendor | Keys | Where, minimum scope |
 |---|---|---|
-| sentry | `SENTRY_MANAGEMENT_TOKEN`, `SENTRY_ORG`, `SENTRY_TEAM` | Internal Integration token (Settings, Developer Settings) with Project Admin; the org slug; a team slug the projects go under |
+| sentry | `SENTRY_MANAGEMENT_TOKEN`, `SENTRY_ORG` | Internal Integration token (Settings, Developer Settings) with Project Admin, Team Read and Issue & Event Read; the org slug (`bokendell`). Each app gets its own team `<app>`; `sentryProjects` (e.g. `["api", "app"]`) makes `<app>-<component>` projects and `SENTRY_DSN_<COMPONENT>` |
 | grafana | `GRAFANA_CLOUD_ACCESS_POLICY_TOKEN`, `GRAFANA_STACK_ID`, `GRAFANA_REGION`, `GRAFANA_OTLP_ENDPOINT`, `GRAFANA_OTLP_INSTANCE_ID` | a Cloud access policy token with `accesspolicies:read`, `:write`, `:delete`; stack id, region and OTLP endpoint and instance id from the stack's OpenTelemetry page |
 | posthog | `POSTHOG_MANAGEMENT_KEY`, `POSTHOG_ORGANIZATION_ID`, `POSTHOG_HOST` | personal API key with project read and write (organization scope); the org id; `https://us.i.posthog.com` or the EU host |
 | langfuse | `LANGFUSE_ORG_PUBLIC_KEY`, `LANGFUSE_ORG_SECRET_KEY`, `LANGFUSE_BASE_URL` | an organization API key (org settings, API keys); the base URL only if not `https://cloud.langfuse.com` |
