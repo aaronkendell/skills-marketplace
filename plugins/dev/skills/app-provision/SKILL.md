@@ -71,7 +71,7 @@ These have no API. Print the list for the vendors chosen, and don't go on until 
 | grafana | `GRAFANA_CLOUD_ACCESS_POLICY_TOKEN`, `GRAFANA_STACK_ID`, `GRAFANA_REGION`, `GRAFANA_OTLP_ENDPOINT`, `GRAFANA_OTLP_INSTANCE_ID` | a Cloud access policy token with `accesspolicies:read`, `:write`, `:delete`; stack id, region and OTLP endpoint and instance id from the stack's OpenTelemetry page |
 | posthog | `POSTHOG_MANAGEMENT_KEY`, `POSTHOG_ORGANIZATION_ID`, `POSTHOG_HOST` | personal API key with Project Write and Organization Read (organization scope); the org id; `https://us.i.posthog.com` (the SDK host). The org must be on pay-as-you-go (6 projects; set every product's billing limit to $0 to stay free). Each app gets one project for all stages plus `POSTHOG_ENVIRONMENT` per stage: register it as the `environment` super property and filter on it. Each stage also gets `POSTHOG_SECRET_KEY`, a `phs_` project secret key with `feature_flag:read` for server-side flag evaluation |
 | openrouter | `OPENROUTER_PROVISIONING_KEY` | a provisioning key (Settings, Provisioning Keys); already in the root |
-| resend | `RESEND_ROOT_API_KEY`, `RESEND_DOMAIN_ID` | a full-access key on the bokendell team; the id of the shared sending domain (bokendell.com), so every app key sends only from it |
+| resend | `RESEND_API_KEY`, `RESEND_DOMAIN_ID` | a full-access key on the bokendell team; the id of the shared sending domain (bokendell.com), so every app key sends only from it |
 | upstash | `UPSTASH_EMAIL`, `UPSTASH_MANAGEMENT_API_KEY` | the account email and a management API key (Account, Management API) |
 
 **Per app:**
