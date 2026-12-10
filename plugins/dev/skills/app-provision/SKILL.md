@@ -111,7 +111,7 @@ It declares, in the app's project:
 - for each other vendor listed, in the shared bokendell org or account: Sentry project `<app>` and a client
   key per stage; a Grafana access policy `<app>` and a token per stage; PostHog project `<app>` (one for every
   stage); OpenRouter workspace `<app>` and a key per stage
-  capped at $10 a month; a Resend sending key per stage; an Upstash team `<app>` (the card copied) with a database `<app>-<stage>` in it, capped at `upstashBudget` USD a month (default 20). The values go to
+  capped at $10 a month; a Resend sending key per stage; an Upstash team `<app>` (the card copied) with a database `<app>-<stage>` in it, capped at `upstashBudget` USD a month (a new database gets 20 when unset; an adopted one keeps its own). The values go to
   the app's `/infrastructure/<vendor>` in each environment; the table is in core's infra README.
 
 It writes back to the root's `/apps/<app>/infisical`: `INFISICAL_CI_IDENTITY_ID`,
