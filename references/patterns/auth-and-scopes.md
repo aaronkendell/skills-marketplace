@@ -230,7 +230,7 @@ service mutation that lacks a policy assertion — including the **caller-less
 blind spot** (a mutation that takes a foreign id/email or reads auth/headers but
 never asserts). It recognizes guard helpers (`validate*` / `ensure*` /
 `getOwned(…caller…)` / `requireSubjectId(caller)`). Run
-`pnpm swarm check arch`; the rule must sit at **zero** — don't suppress with
+`pnpm bo check arch`; the rule must sit at **zero** — don't suppress with
 `arch-allow`, convert to a real gate (caller + policy, or `assertSystem` for
 genuinely system-internal methods).
 

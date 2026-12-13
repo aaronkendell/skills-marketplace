@@ -64,7 +64,7 @@ Claude consumes via `swarm design comments pull --app <app>` (writes .annotation
    - `annotationsClient.create(...)` POSTs `{ app, flow, artboard, anchor, note, strokes, screenshot }` to swarm-api
 6. `swarm-api` persists the thread to its annotations table. The pin and any new replies stream back to every studio session via the realtime channel.
 7. Other studio viewers see a new `<AnnotationPins>` marker on the canvas; clicking it opens the `<CommentBubble>` thread inline.
-8. Claude pulls on demand: `pnpm swarm design comments pull --app <app>` writes `apps/design/flows/<flow>/.annotations/<timestamp>-<artboard>.md` + screenshots. User `git add`s what they want to track. No auto-commit per project rules.
+8. Claude pulls on demand: `pnpm bo design comments pull --app <app>` writes `apps/design/flows/<flow>/.annotations/<timestamp>-<artboard>.md` + screenshots. User `git add`s what they want to track. No auto-commit per project rules.
 
 There is **no Vercel Toolbar dependency**, no `vitePluginAnnotate`, no separate "local vs deployed" write paths. One overlay writes to one backend in every environment.
 

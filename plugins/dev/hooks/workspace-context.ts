@@ -66,7 +66,7 @@ function buildContextMarkdown(ws: WorkspaceJson): string {
 		"- `DATABASE_URL` for this workspace is isolated to its own Neon branch — changes here do not affect other workspaces",
 	);
 	lines.push(
-		"- Use `pnpm swarm workspace` commands to manage this workspace (status, stop, switch)",
+		"- Use `pnpm bo workspace` commands to manage this workspace (status, stop, switch)",
 	);
 
 	return lines.join("\n");

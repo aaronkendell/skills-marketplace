@@ -25,7 +25,7 @@ Offer to share a preview whenever:
 
 **Do not silently share.** Always confirm with the user before creating a tunnel. Public tunnels expose your localhost; only share what is safe to expose.
 
-For **stable, named** tunnels on `bokendell.com` (dev APIs, Expo), use `swarm tunnel` / `swarm dev --tunnel` instead — this skill is for throwaway previews.
+For **stable, named** tunnels on `bokendell.com` (dev APIs, Expo), use `bo tunnel` / `bo dev --tunnel` instead — this skill is for throwaway previews.
 
 ## Before Starting: Check for Active Workspace
 
@@ -149,7 +149,7 @@ Optional hardening: a `SessionEnd` hook in `.claude/settings.json` that runs `ba
 ## Lessons learned
 
 - **Cloudflared works from sandboxed environments.** Even when Bash's localhost calls are blocked (can't curl your own Python server), the outbound tunnel from cloudflared still establishes — you just can't smoke-test locally first. If you need to verify from the sandbox, use `dig +short <host>` to get a Cloudflare edge IP, then `curl --resolve host:443:ip ...`.
-- **`--config /dev/null` is mandatory for quick tunnels.** If the user has `~/.cloudflared/config.yml` (e.g. from `swarm tunnel init`), cloudflared silently applies its ingress rules to `--url` quick tunnels too. Any hostname not matching an ingress rule gets caught by the catchall and cloudflared returns its own 404 without ever reaching the origin. `share.sh` passes `--config /dev/null` to guarantee quick tunnels are isolated from the user's named-tunnel config.
+- **`--config /dev/null` is mandatory for quick tunnels.** If the user has `~/.cloudflared/config.yml` (e.g. from `bo tunnel init`), cloudflared silently applies its ingress rules to `--url` quick tunnels too. Any hostname not matching an ingress rule gets caught by the catchall and cloudflared returns its own 404 without ever reaching the origin. `share.sh` passes `--config /dev/null` to guarantee quick tunnels are isolated from the user's named-tunnel config.
 - **Use `http://127.0.0.1:PORT`, not `http://localhost:PORT`.** On macOS `localhost` can resolve `::1` first, and most dev servers (Python http.server `--bind 127.0.0.1`, Next.js, Metro) only listen on IPv4.
 - **Always bind `127.0.0.1`, not `0.0.0.0`.** `host.sh` does this so the only path to the content is through cloudflared — nothing on your LAN can accidentally find the file.
 - **Label matters.** It's how `stop.sh` identifies what to kill, and `host.sh` uses it to name the state record when attaching the HTTP-server PID. Use a short kebab-case tag like `course-search-mock`, not the full filename.
@@ -157,16 +157,16 @@ Optional hardening: a `SessionEnd` hook in `.claude/settings.json` that runs `ba
 - **Port collisions.** If a previous run crashed, `pick_port()` grabs a new random high port, but a manually-passed port can collide with a stale process. `stop.sh --all` clears the state; if a port is still in use, wait for TIME_WAIT (~30s on macOS) or pick another.
 - **share.sh has a metrics-based self-check.** After connecting, it reads `http://127.0.0.1:<metrics-port>/metrics` from cloudflared to confirm requests are reaching it. If cloudflared total_requests is non-zero but all responses are 404 with zero origin errors, it warns about the ingress-config-leak signature.
 
-## Related tooling: `swarm tunnel` for stable, authenticated tunnels
+## Related tooling: `bo tunnel` for stable, authenticated tunnels
 
-`remote-preview` is for **throwaway, public** previews. For dev APIs and Expo dev clients you use day to day, prefer **`swarm tunnel`** / **`swarm dev --tunnel <app>`** (in this monorepo's CLI). Those give you:
+`remote-preview` is for **throwaway, public** previews. For dev APIs and Expo dev clients you use day to day, prefer **`bo tunnel`** / **`bo dev --tunnel <app>`** (in this monorepo's CLI). Those give you:
 
 - Named `*-dev.bokendell.com` URLs (stable, bookmarkable on your phone)
 - Cloudflare Access gates (email/SSO) so random strangers can't hit your API
 - Automatic patching of `EXPO_PUBLIC_API_URL` / `NEXT_PUBLIC_*_URL` / `TUNNEL_URL` into `process.env` before turbo spawns, so the Expo client on your phone hits the tunneled API instead of `localhost`
-- Infisical-compatible: wrap with `infisical run -- pnpm swarm dev --tunnel <app>` and the CLI patches env vars AFTER Infisical injects them but BEFORE the dev server starts
+- Infisical-compatible: wrap with `infisical run -- pnpm bo dev --tunnel <app>` and the CLI patches env vars AFTER Infisical injects them but BEFORE the dev server starts
 
-See the marketplace `remote-tunnels.md` pattern doc (resolve via the context-patterns skill: `${CLAUDE_PLUGIN_ROOT}/../../references/patterns/`) for full setup (one-time `swarm tunnel init --app <id>`, CORS allowlist updates, Cloudflare Access rules).
+See the marketplace `remote-tunnels.md` pattern doc (resolve via the context-patterns skill: `${CLAUDE_PLUGIN_ROOT}/../../references/patterns/`) for full setup (one-time `bo tunnel init --app <id>`, CORS allowlist updates, Cloudflare Access rules).
 
 ## Risks — remind the user
 
@@ -174,7 +174,7 @@ See the marketplace `remote-tunnels.md` pattern doc (resolve via the context-pat
 - Do not expose anything with real secrets, write access, or prod data.
 - `trycloudflare.com` URLs are logged in Cloudflare; treat them as public.
 - Websocket support works but HMR may reconnect slowly over the tunnel.
-- Free quick tunnels have no auth — for gated sharing use `swarm tunnel` with Cloudflare Access instead.
+- Free quick tunnels have no auth — for gated sharing use `bo tunnel` with Cloudflare Access instead.
 
 ## State file
 

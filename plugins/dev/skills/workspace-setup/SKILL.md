@@ -16,7 +16,7 @@ Complete runbook for creating an isolated workspace. Works on local machines and
 | cloudflared | `cloudflared version` | `brew install cloudflared` |
 | Infisical CLI | `infisical --version` | `brew install infisical/get-cli/infisical` |
 | HIVE_API_URL | `echo $HIVE_API_URL` | Set to `http://localhost:3300` (local) or production URL |
-| HIVE_API_KEY | `echo $HIVE_API_KEY` | Get from `swarm db seed bootstrap-key` or Infisical `/apps/cli` |
+| HIVE_API_KEY | `echo $HIVE_API_KEY` | Get from `bo db seed bootstrap-key` or Infisical `/apps/cli` |
 
 ## Full Lifecycle
 
@@ -29,7 +29,7 @@ pnpm install
 ### 2. Create Workspace
 
 ```bash
-swarm workspace create <name> --project <project> [--branch <branch>] [--linear-id <TEAM-123>]
+bo workspace create <name> --project <project> [--branch <branch>] [--linear-id <TEAM-123>]
 ```
 
 This command:
@@ -45,7 +45,7 @@ This command:
 
 **Example:**
 ```bash
-swarm workspace create ws-feat --project golf --branch feat/new-scoring
+bo workspace create ws-feat --project golf --branch feat/new-scoring
 # Output: Workspace "ws-feat" created (golf, index 1)
 #         Linear: https://linear.app/bokendell/issue/GOLF-286
 #         Ports: golf-api 3110, golf-admin 3111, golf-mobile 3112, golf-inngest 3116
@@ -55,7 +55,7 @@ swarm workspace create ws-feat --project golf --branch feat/new-scoring
 ### 3. Start Dev Servers
 
 ```bash
-swarm workspace dev ws-feat
+bo workspace dev ws-feat
 ```
 
 Launches all project apps via turbo with workspace port overrides. Infrastructure apps (Inngest, Mastra) are included.
@@ -63,7 +63,7 @@ Launches all project apps via turbo with workspace port overrides. Infrastructur
 ### 4. Verify Health
 
 ```bash
-swarm workspace status ws-feat
+bo workspace status ws-feat
 ```
 
 Shows:
@@ -81,7 +81,7 @@ Normal development. All apps bind to workspace-specific ports. Database is isola
 ### 6. Destroy When Done
 
 ```bash
-swarm workspace destroy ws-feat --force
+bo workspace destroy ws-feat --force
 ```
 
 Cleans up:
@@ -95,9 +95,9 @@ The `.superset/config.json` at repo root defines the interface for automated orc
 
 ```json
 {
-  "setup": ["pnpm install", "swarm workspace create $SUPERSET_WORKSPACE_NAME --project $SUPERSET_PROJECT ..."],
-  "teardown": ["swarm workspace destroy $SUPERSET_WORKSPACE_NAME --force"],
-  "run": ["swarm workspace dev $SUPERSET_WORKSPACE_NAME"]
+  "setup": ["pnpm install", "bo workspace create $SUPERSET_WORKSPACE_NAME --project $SUPERSET_PROJECT ..."],
+  "teardown": ["bo workspace destroy $SUPERSET_WORKSPACE_NAME --force"],
+  "run": ["bo workspace dev $SUPERSET_WORKSPACE_NAME"]
 }
 ```
 
@@ -118,13 +118,13 @@ A cloud worker just needs these env vars + the prerequisites installed. Everythi
 
 | Problem | Command | What It Does |
 |---------|---------|-------------|
-| See what's running | `swarm workspace ps` | Shows dev processes, cloudflared, listening ports |
-| Kill everything | `swarm workspace cleanup --all` | Kills all dev + tunnel processes |
-| Fix broken URLs | `swarm workspace tunnel restart` | Regenerates ingress + re-registers DNS |
-| Port conflict | `swarm workspace cleanup --all` then `swarm workspace dev` | Clears stale processes |
-| New app not showing | `swarm workspace tunnel restart` | Picks up new registry entries |
+| See what's running | `bo workspace ps` | Shows dev processes, cloudflared, listening ports |
+| Kill everything | `bo workspace cleanup --all` | Kills all dev + tunnel processes |
+| Fix broken URLs | `bo workspace tunnel restart` | Regenerates ingress + re-registers DNS |
+| Port conflict | `bo workspace cleanup --all` then `bo workspace dev` | Clears stale processes |
+| New app not showing | `bo workspace tunnel restart` | Picks up new registry entries |
 | DNS not resolving | Wait 30s after `tunnel restart` | Cloudflare DNS propagation |
-| DB connection refused | `swarm workspace status` | Check if DATABASE_URL is set and Neon branch exists |
+| DB connection refused | `bo workspace status` | Check if DATABASE_URL is set and Neon branch exists |
 
 ## Snippets
 
@@ -145,24 +145,24 @@ export HIVE_API_KEY=hive_...                       # from /apps/cli in Infisical
 pnpm install
 
 # 4. Create workspace (auto-detects Linear ID from branch)
-swarm workspace create my-feature --project golf
+bo workspace create my-feature --project golf
 
 # 5. Start dev
-swarm workspace dev my-feature
+bo workspace dev my-feature
 
 # 6. (Second terminal) Verify test keys
-swarm workspace verify-keys my-feature
+bo workspace verify-keys my-feature
 
 # 7. When done
-swarm workspace destroy my-feature --force
+bo workspace destroy my-feature --force
 ```
 
 ### Quick audit of a running workspace
 
 ```bash
-swarm workspace status                                # health, URLs, Infisical links, DB
-swarm workspace ps                                    # processes + ports
-swarm workspace logs --level=error --since=10m        # recent errors
+bo workspace status                                # health, URLs, Infisical links, DB
+bo workspace ps                                    # processes + ports
+bo workspace logs --level=error --since=10m        # recent errors
 ```
 
 ### Cloud worker invocation pattern
@@ -176,20 +176,20 @@ export SUPERSET_LINEAR_ID=GOLF-123  # optional
 
 # Then the Superset-provided commands run:
 pnpm install
-pnpm swarm workspace create $SUPERSET_WORKSPACE_NAME \
+pnpm bo workspace create $SUPERSET_WORKSPACE_NAME \
   --project $SUPERSET_PROJECT \
   --branch $(git -C $SUPERSET_WORKSPACE_PATH branch --show-current) \
   --path $SUPERSET_WORKSPACE_PATH \
   ${SUPERSET_LINEAR_ID:+--linear-id $SUPERSET_LINEAR_ID}
-pnpm swarm workspace dev $SUPERSET_WORKSPACE_NAME
+pnpm bo workspace dev $SUPERSET_WORKSPACE_NAME
 ```
 
 ### Destroy everything local (nuclear option)
 
 ```bash
-swarm workspace cleanup --all                         # kill processes
-for ws in $(swarm workspace list --json | jq -r '.[].name'); do
-  swarm workspace destroy "$ws" --force
+bo workspace cleanup --all                         # kill processes
+for ws in $(bo workspace list --json | jq -r '.[].name'); do
+  bo workspace destroy "$ws" --force
 done
 ```
 

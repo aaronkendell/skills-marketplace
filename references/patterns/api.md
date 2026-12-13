@@ -907,7 +907,7 @@ Spec: `docs/superpowers/specs/2026-04-25-ai-service-unification-design.md`
 - Logger init in each app's `app.ts` uses `createLazyAppLogger(...)` from `@bokendell/observability/log` — pino + sentry + otel transports only initialize on first log call.
 - `warmGolfCradle()` / `warmHiveCradle()` / `warmPortfolioCradle()` are exported from each container; production `server.ts` calls them when `NODE_ENV === "production"` to flip the lazy graph into "all warm" mode before serving requests. Tests/dev stay lazy.
 - Vitest config in `@bokendell/testing` uses `pool: "threads"` with `isolate: false` by default — modules cache across files in the same worker. Set `VITEST_ISOLATE=1` to opt out.
-- Architecture rule `no-eager-service-imports` (in `packages/domains/src/packages/check/.../no-eager-service-imports-rule.ts`) flags any new static value import in a `container.ts` that would re-introduce eager loading. Run via `pnpm swarm check arch`.
+- Architecture rule `no-eager-service-imports` (in `packages/domains/src/packages/check/.../no-eager-service-imports-rule.ts`) flags any new static value import in a `container.ts` that would re-introduce eager loading. Run via `pnpm bo check arch`.
 - Smoke benchmarks in `packages/{golf,hive,portfolio}/composition/__bench__/composition-load.bench.ts` track regression of the cold container load time.
 
 > ⚠ **REVERSED 2026-05-13.** Lazy `require()` inside `asFunction` bodies + `warmCradle()` on production boot caused `MODULE_NOT_FOUND` crash loops because tsup left the lazy requires as runtime calls and Node can't resolve `.ts` subpath exports at runtime. All four containers now use top-level `import { … } from "@bokendell/<app>-domains/<sub>"` statements. The `no-eager-service-imports` arch rule + `scripts/lazify-container.mjs` codemod were removed. Sections below are kept for historical context; do not follow them.
@@ -929,7 +929,7 @@ The `no-eager-service-imports` arch rule fails CI if you forget to run the codem
 
 Each app's v1 oRPC router still statically imports ~30 sub-routers. Worth doing for cold-start if a deploy target uses serverless-with-scale-to-zero; not material for always-on Fly machines.
 
-The pattern matches the swarm-cli optimizations in `docs/context/patterns/cli.md`. Two refactors compound; do them in order.
+The pattern matches the bo optimizations in `docs/context/patterns/cli.md`. Two refactors compound; do them in order.
 
 ### A. Per-service lazy modules in composition packages
 
@@ -1026,7 +1026,7 @@ export const app = createApiApp({ orpcRouter, /* ... */ });
 
 Each topic becomes its own chunk. Combined with A, only the topic + services hit by the current request actually load.
 
-This is roughly the same shape as the swarm-cli per-topic split, just adapted for the API's single oRPC tree (no `firstPositional`-based slimming — the API needs the full tree to dispatch any request, but loads the chunks in parallel rather than statically).
+This is roughly the same shape as the bo per-topic split, just adapted for the API's single oRPC tree (no `firstPositional`-based slimming — the API needs the full tree to dispatch any request, but loads the chunks in parallel rather than statically).
 
 ### What about plain Hono routes?
 
@@ -1072,7 +1072,7 @@ Each test file declares which subgraph it needs. With per-service lazy + skinny 
 
 ### Recommended order for the apps
 
-1. swarm-cli: A + B (template; in progress).
+1. bo: A + B (template; in progress).
 2. `golf-composition` (biggest, 93 services): A only — codemod handler call sites for the await.
 3. `hive-composition` + `portfolio-composition`: apply the codemod from step 2.
 4. `createGolfApp` / `createHiveApp` / `createPortfolioApp` skinny-mode for tests.

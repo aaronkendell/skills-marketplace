@@ -1,9 +1,9 @@
-# Remote tunnels — `swarm tunnel` + `remote-preview` skill
+# Remote tunnels — `bo tunnel` + `remote-preview` skill
 
 This doc covers the two tools for accessing locally-running dev servers from
 off-network devices:
 
-- **`swarm tunnel`** — named Cloudflare tunnels on `bokendell.com` for stable dev
+- **`bo tunnel`** — named Cloudflare tunnels on `bokendell.com` for stable dev
   access. Use this for APIs and Expo.
 - **`remote-preview` skill** — ephemeral `trycloudflare.com` URLs for mock
   approvals and brainstorming previews. Use this for one-off sharing.
@@ -17,18 +17,18 @@ Both wrap `cloudflared` and reuse the pattern already in use by hive at
 
 ```bash
 # One-time setup per app (creates named tunnel, DNS record)
-pnpm swarm tunnel init --app golf-api
+pnpm bo tunnel init --app golf-api
 
 # Day-to-day: start dev with a public tunnel URL
-pnpm swarm dev --tunnel golf-api
+pnpm bo dev --tunnel golf-api
 
 # Or, start a standalone tunnel in its own terminal
-pnpm swarm tunnel start --app golf-api
+pnpm bo tunnel start --app golf-api
 
 # Inspect / stop
-pnpm swarm tunnel list
-pnpm swarm tunnel stop --label golf-api
-pnpm swarm tunnel stop --all
+pnpm bo tunnel list
+pnpm bo tunnel stop --label golf-api
+pnpm bo tunnel stop --all
 ```
 
 For throwaway mock previews (no setup):
@@ -43,18 +43,18 @@ bash .claude/skills/remote-preview/scripts/share.sh 3000 "shadcn-login"
 
 ## Why two tools?
 
-| | `swarm tunnel` | `remote-preview` skill |
+| | `bo tunnel` | `remote-preview` skill |
 |---|---|---|
-| Who runs it | You (or CI) via `pnpm swarm` | Claude inside a session |
+| Who runs it | You (or CI) via `pnpm bo` | Claude inside a session |
 | URL | `golf-api-dev.bokendell.com` (stable) | `random.trycloudflare.com` (ephemeral) |
-| Setup | One-time `swarm tunnel init` per app | None |
+| Setup | One-time `bo tunnel init` per app | None |
 | Gated auth | Cloudflare Access (recommended) | None — treat as public |
 | Concurrent limit | Many (one cloudflared process each) | Many (same) |
 | Lifetime | Until you stop it | Until the process dies or session ends |
 | State file | `~/.bk/tunnels.json` | `/tmp/claude-remote-preview/tunnels.json` |
 | Env override | Yes, `--tunnel` flag patches `process.env` | No, just a URL |
 
-Use `swarm tunnel` when you want to work on your app *from anywhere* (mobile
+Use `bo tunnel` when you want to work on your app *from anywhere* (mobile
 device on a different network, reviewing your Next.js app on iPad, etc).
 Use `remote-preview` when Claude has built a mock and you want to tap
 "approve" from your phone without setting up infrastructure.
@@ -76,7 +76,7 @@ Use `remote-preview` when Claude has built a mock and you want to tap
 ## One-time: create a named tunnel for an app
 
 ```bash
-pnpm swarm tunnel init --app golf-api
+pnpm bo tunnel init --app golf-api
 ```
 
 What it runs (idempotent — safe to re-run):
@@ -117,21 +117,21 @@ blast radius.
 
 ---
 
-## `swarm tunnel` command reference
+## `bo tunnel` command reference
 
-### `swarm tunnel start`
+### `bo tunnel start`
 
 Start a tunnel for a running local server.
 
 ```bash
 # Named tunnel (default when --app is passed with known config)
-pnpm swarm tunnel start --app golf-api
+pnpm bo tunnel start --app golf-api
 
 # Force quick trycloudflare URL even for a known app
-pnpm swarm tunnel start --app golf-api --named=false
+pnpm bo tunnel start --app golf-api --named=false
 
 # Arbitrary port, no registry lookup
-pnpm swarm tunnel start --port 3000 --label shadcn-login-preview
+pnpm bo tunnel start --port 3000 --label shadcn-login-preview
 ```
 
 Starts `cloudflared`, records the PID + URL in `~/.bk/tunnels.json`, and
@@ -150,10 +150,10 @@ Flags:
 | `--hostname` | `<label>-dev.bokendell.com` | Override hostname |
 | `--timeout` | `20000` | ms to wait for cloudflared to be ready |
 
-### `swarm tunnel list`
+### `bo tunnel list`
 
 ```bash
-pnpm swarm tunnel list
+pnpm bo tunnel list
 ```
 
 ```text
@@ -163,36 +163,36 @@ golf-api        3002  12345  named  alive   https://golf-api-dev.bokendell.com
 shadcn-login    3000  12678  quick  alive   https://random-three-words.trycloudflare.com
 ```
 
-### `swarm tunnel stop`
+### `bo tunnel stop`
 
 ```bash
-pnpm swarm tunnel stop --label golf-api
-pnpm swarm tunnel stop --port 3002
-pnpm swarm tunnel stop --all
+pnpm bo tunnel stop --label golf-api
+pnpm bo tunnel stop --port 3002
+pnpm bo tunnel stop --all
 ```
 
 Sends SIGTERM to each matched cloudflared, removes from state, keeps log file
 at `~/.bk/logs/` in case you want to inspect why something failed.
 
-### `swarm tunnel init`
+### `bo tunnel init`
 
 ```bash
-pnpm swarm tunnel init --app golf-api
-pnpm swarm tunnel init --app golf-api --dry-run       # print commands, don't run
-pnpm swarm tunnel init --app golf-api --hostname custom.bokendell.com
+pnpm bo tunnel init --app golf-api
+pnpm bo tunnel init --app golf-api --dry-run       # print commands, don't run
+pnpm bo tunnel init --app golf-api --hostname custom.bokendell.com
 ```
 
 See *One-time: create a named tunnel for an app* above.
 
 ---
 
-## `swarm dev --tunnel` — bundling with the tunnel URL
+## `bo dev --tunnel` — bundling with the tunnel URL
 
 For **Expo**, `EXPO_PUBLIC_*` is inlined at bundle time, so the tunnel URL
-must be in the env *before* Metro starts. `swarm dev` handles this:
+must be in the env *before* Metro starts. `bo dev` handles this:
 
 ```bash
-pnpm swarm dev --tunnel golf-api
+pnpm bo dev --tunnel golf-api
 ```
 
 Steps taken internally:
@@ -231,8 +231,8 @@ or add a one-off origin each time you preview (strict).
 
 - State file: `~/.bk/tunnels.json`
 - Logs: `~/.bk/logs/<label>-<port>-<timestamp>.log`
-- On crash or SIGKILL, the state file may list dead tunnels. `swarm tunnel list`
-  shows `STATUS=dead` for these; run `swarm tunnel stop --all` to sweep them.
+- On crash or SIGKILL, the state file may list dead tunnels. `bo tunnel list`
+  shows `STATUS=dead` for these; run `bo tunnel stop --all` to sweep them.
 - The `remote-preview` skill uses a **separate** state file at
   `/tmp/claude-remote-preview/tunnels.json` to keep ownership clear.
 
@@ -247,8 +247,8 @@ or add a one-off origin each time you preview (strict).
 - Never tunnel a service that reads production data. Dev DBs only.
 - Metro over a tunnel works but HMR reconnects can be slow; prefer
   `expo start --tunnel` (Expo's own tunnel for the Metro port) combined
-  with `swarm tunnel start --app <api>` for the API.
-- Orphaned `cloudflared` processes on crash: `swarm tunnel stop --all` fixes.
+  with `bo tunnel start --app <api>` for the API.
+- Orphaned `cloudflared` processes on crash: `bo tunnel stop --all` fixes.
 
 ---
 
@@ -260,7 +260,7 @@ or add a one-off origin each time you preview (strict).
 - If Cloudflare is degraded, wait it out or use the named tunnel path
 
 **"Named tunnel did not register"**
-- You haven't run `swarm tunnel init` for this app yet
+- You haven't run `bo tunnel init` for this app yet
 - Or `~/.cloudflared/config.yml` is missing the ingress rule
 - Or the hostname isn't DNS-routed: re-run `cloudflared tunnel route dns <name> <host>`
 
@@ -270,15 +270,15 @@ or add a one-off origin each time you preview (strict).
 
 **"Expo is still pointing at localhost"**
 - Expo inlines `EXPO_PUBLIC_*` at bundle time. Stop Metro, rerun
-  `pnpm swarm dev --tunnel golf-api`, and wait for the bundle to rebuild.
+  `pnpm bo dev --tunnel golf-api`, and wait for the bundle to rebuild.
 
 ---
 
 ## Related files
 
 - `packages/shared/cli/src/lib/tunnel/` — shared helper used by both
-  `swarm tunnel` and `swarm dev --tunnel`
-- `packages/shared/cli/src/commands/tunnel/` — `swarm tunnel {start,list,stop,init}`
+  `bo tunnel` and `bo dev --tunnel`
+- `packages/shared/cli/src/commands/tunnel/` — `bo tunnel {start,list,stop,init}`
 - `packages/shared/cli/src/commands/dev/index.ts` — `--tunnel` flag
 - `.claude/skills/remote-preview/` — Claude-invoked quick-tunnel skill
 - `apps/api/scripts/dev/index.ts` — original pattern this is based on
@@ -287,12 +287,12 @@ or add a one-off origin each time you preview (strict).
 
 ## Workspace Tunnel System
 
-Each dev workspace gets stable named tunnel URLs on `*.dev.bokendell.com`, managed automatically by the `swarm workspace` CLI.
+Each dev workspace gets stable named tunnel URLs on `*.dev.bokendell.com`, managed automatically by the `bo workspace` CLI.
 
 ### How it works
 
 - **DNS**: A wildcard CNAME `*.dev.bokendell.com` points to the named Cloudflare tunnel
-- **Config**: `swarm workspace create/destroy` regenerates `~/.cloudflared/config.yml` (full regeneration, never patching) via `generateCloudflaredConfig()` in `packages/shared/cli/src/lib/workspace/tunnel.ts`
+- **Config**: `bo workspace create/destroy` regenerates `~/.cloudflared/config.yml` (full regeneration, never patching) via `generateCloudflaredConfig()` in `packages/shared/cli/src/lib/workspace/tunnel.ts`
 - **Reload**: cloudflared receives `SIGHUP` for hot-reload when already running; spawns a new detached daemon otherwise
 
 ### URL pattern
@@ -312,7 +312,7 @@ Examples for workspace `ws1` on the golf project:
 Is .workspace.json present in CWD?
   YES → Use https://<app>-<workspace>.dev.bokendell.com (stable, named)
   NO  → Is this a permanent app URL? (API, Expo)
-          YES → Use `swarm tunnel` (named, one-time setup)
+          YES → Use `bo tunnel` (named, one-time setup)
           NO  → Use remote-preview skill (quick, ephemeral trycloudflare.com)
 ```
 

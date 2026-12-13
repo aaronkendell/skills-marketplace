@@ -42,7 +42,7 @@ packages/swarm/
 └── composition/    # @bokendell/swarm-composition — Awilix container wiring services together
 
 apps/swarm/
-├── cli/            # @bokendell/swarm-cli — trpc-cli router + handlers + prompts + formatters
+├── cli/            # @bokendell/cli — trpc-cli router + handlers + prompts + formatters
 └── desktop/        # @bokendell/swarm — Tauri app that spawns the CLI for command execution
 ```
 
@@ -114,13 +114,13 @@ apps/cli/
 
 ```bash
 # Default: edit + run. bin/run.js auto-rebuilds when src changes.
-pnpm swarm <cmd>
+pnpm bo <cmd>
 
 # Editing the CLI itself? Run continuous build in a tmux pane.
 pnpm --dir apps/cli dev
 
 # One-off: bypass dist entirely (slower per run, no build needed).
-SWARM_FORCE_TSX=1 pnpm swarm <cmd>
+SWARM_FORCE_TSX=1 pnpm bo <cmd>
 
 # Explicit build (tsup writes dist/main.js + dist/help.json + dist/.last-build).
 pnpm --dir apps/cli build
@@ -138,7 +138,7 @@ If the manifest is missing or stale (e.g. you added a command and didn't rebuild
 
 ## Per-domain layout
 
-Every domain (in both `swarm-domains` and `swarm-cli`) follows this exact structure. Anything that doesn't fit is a sign the package is doing too much.
+Every domain (in both `swarm-domains` and `bo`) follows this exact structure. Anything that doesn't fit is a sign the package is doing too much.
 
 ### Domain side (`packages/domains/src/packages/<domain>/`)
 
@@ -478,7 +478,7 @@ function realLogger(): ILogLayer {
   // don't need to await. The lazy boundary is the *call*, not module load.
   const obs = require("@bokendell/observability/log");
   const slot = require("@bokendell/swarm-domains/logger");
-  _real = obs.createAppLogger({ serviceName: "swarm-cli", /* ... */ });
+  _real = obs.createAppLogger({ serviceName: "bo", /* ... */ });
   slot.setSystemLogger(_real);
   return _real;
 }
@@ -500,7 +500,7 @@ export const logger: ILogLayer = buildShim();
 
 `swarm internal schema --json` walks `cliRouter._def.procedures` at runtime and emits a `SwarmSchema` JSON document (topics, commands, descriptions, examples, display, flag definitions converted from Zod). Desktop spawns this once at boot via Tauri shell, caches in zustand, and uses it to drive the command browser, palette, and auto-form.
 
-The schema types are defined in `apps/cli/src/schema-types.ts` (browser-safe; only types) and exposed via the `@bokendell/swarm-cli/schema-types` subpath. The introspection itself lives in `apps/cli/src/internal/introspect.ts` and `apps/cli/src/internal/zod-to-flag-def.ts`.
+The schema types are defined in `apps/cli/src/schema-types.ts` (browser-safe; only types) and exposed via the `@bokendell/cli/schema-types` subpath. The introspection itself lives in `apps/cli/src/internal/introspect.ts` and `apps/cli/src/internal/zod-to-flag-def.ts`.
 
 This means:
 - The router IS the schema. No hand-maintained command list, no drift.
@@ -573,7 +573,7 @@ Help paths are sub-200ms; real commands are ~3.4s after the optimizations above.
 
 ### A. Per-service lazy modules in `swarm-domains` + `swarm-composition`
 
-**The bottleneck:** `await import("@bokendell/swarm-composition")` loads all 15 CLI service factories statically. Their transitive deps (better-auth, drizzle, AWS SDK, Octokit, Vercel SDK, Infisical SDK, ts-morph) get bundled into one ~2MB chunk. A `swarm workspace list` pays this even though it only needs `workspaceService`.
+**The bottleneck:** `await import("@bokendell/swarm-composition")` loads all 15 CLI service factories statically. Their transitive deps (better-auth, drizzle, AWS SDK, Octokit, Vercel SDK, Infisical SDK, ts-morph) get bundled into one ~2MB chunk. A `bo workspace list` pays this even though it only needs `workspaceService`.
 
 **The shape:**
 
@@ -623,7 +623,7 @@ const ws = await workspaceService.getByName(name);
 
 ### B. Per-topic lazy router chunks
 
-**The bottleneck:** `await import("./router")` statically loads all 22 topic routers + their schemas + their helpers. A `swarm db migrate run` walks every other topic's procedure tree just to set up trpc-cli's parser.
+**The bottleneck:** `await import("./router")` statically loads all 22 topic routers + their schemas + their helpers. A `bo db migrate run` walks every other topic's procedure tree just to set up trpc-cli's parser.
 
 **The shape:**
 
@@ -657,7 +657,7 @@ After A + B, real commands should be in the **400–700ms** range. Help paths st
 
 ### Should `golf-domains` / `hive-domains` / `portfolio-domains` do this too?
 
-**Yes, the same pattern applies — bigger ROI than swarm-cli got.** Concrete numbers from the audit (2026-05-07):
+**Yes, the same pattern applies — bigger ROI than bo got.** Concrete numbers from the audit (2026-05-07):
 
 | Composition | Module load | Service count |
 |---|---|---|

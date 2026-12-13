@@ -12,8 +12,8 @@ its own tests. They are the authority on structure — this skill exists to expl
 the reasoning they encode, so you write conforming code the first time.
 
 ```bash
-pnpm swarm check arch              # whole repo
-pnpm swarm check arch --affected   # just what you changed — use this while iterating
+pnpm bo check arch              # whole repo
+pnpm bo check arch --affected   # just what you changed — use this while iterating
 ```
 
 **When this skill and a rule disagree, the rule wins.** Read its header comment; each
@@ -133,7 +133,7 @@ Response mapping belongs in `presentation/` as `to{Entity}Response` helpers
 ## Before you call it done
 
 ```bash
-pnpm swarm check arch --affected
+pnpm bo check arch --affected
 ```
 
 Then read `packages/domains/src/packages/rounds/` — it is the fullest worked example

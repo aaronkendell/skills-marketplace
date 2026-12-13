@@ -68,8 +68,6 @@ Each phase of the loop has a skill that should be in your muscle memory:
 | Style explorations | `/ui-ux-pro-max plan <style>`, `/taste-skill`, `/redesign-skill` | Generate alternative directions |
 | Multi-agent taste pass | `/design-review` | Parallel `/taste-skill` + `/impeccable:impeccable` + `/ui-ux-pro-max` over a flow bundle, summarizes deltas |
 | HARD-RULES + visual audit | `/design-verify` | Playwright screenshots → read decisions.md → audit against per-app rules → P0–P3 finding list |
-| What's outstanding on a flow? | `/design-comments list --app <app> --flow <flow>` | Lists open annotation threads from swarm-api |
-| Implement one feedback item | `/design-address <annotation-id>` | Reads the annotation + screenshot + strokes, fixes the code, marks the thread `addressed` |
 | Calmer / more refined feel | `/impeccable:quieter`, `/impeccable:distill` |
 | Add polish + micro-interactions | `/impeccable:delight`, `/impeccable:animate`, `/impeccable:polish` |
 | Pre-merge sweep | `/impeccable:audit` → `/impeccable:polish` → `/design-verify` |
@@ -90,8 +88,6 @@ git push
 
 ```
 /dev:design
-/design-comments list --flow <flow>
-/design-address <id>              (per open thread)
 /design-verify --flow <flow>      (sweep before push)
 git push
 ```
@@ -116,14 +112,14 @@ You need a local swarm-api when changing:
 - `packages/api-db/**` — DB schema
 
 For destructive DB experiments or per-PR Neon branches, use the workspace
-tunnel system: `pnpm swarm workspace create <name> --project swarm-api ...`
+tunnel system: `pnpm bo workspace create <name> --project swarm-api ...`
 (see `docs/context/patterns/remote-tunnels.md`). Overkill for everyday
 design work but the right tool when you need real isolation.
 
 ## Adding a new flow / kit
 
 ```bash
-pnpm swarm design new-flow active-round --app golf
+pnpm bo design new-flow active-round --app golf
 # Scaffolds:
 #   apps/design/flows/active-round/
 #     ├── index.html

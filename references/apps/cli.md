@@ -3,7 +3,7 @@
 **Status:** Active | **Linear:** MISC | **Stack:** TypeScript, custom CLI framework, Infisical, Turbo
 
 ## What it does
-Monorepo developer CLI invoked as `pnpm swarm`. Centralizes all dev tooling: database management, secrets, Neon branches, R2 storage, auth schema generation, audio transcription, Docker orchestration, Vercel deployments, Inngest job management, and local environment setup. The cockpit command launches a full tmux/iTerm development environment.
+Monorepo developer CLI invoked as `pnpm bo`. Centralizes all dev tooling: database management, secrets, Neon branches, R2 storage, auth schema generation, audio transcription, Docker orchestration, Vercel deployments, Inngest job management, and local environment setup. The cockpit command launches a full tmux/iTerm development environment.
 
 ## Key file locations
 - CLI package: `packages/shared/cli/src/`

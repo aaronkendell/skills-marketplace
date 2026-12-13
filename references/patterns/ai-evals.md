@@ -12,7 +12,7 @@ How the eval harness, live scorers, and observability fit together. One pattern 
 |---|---|
 | Browse live scorer results, filter by user/intent | **Langfuse → Scores tab** (auto-populated by Mastra) |
 | Browse a specific bad turn end-to-end | **Langfuse trace** (click through from Scores) |
-| Inspect a dataset eval run locally | `pnpm swarm evals run golf:golf-assistant` |
+| Inspect a dataset eval run locally | `pnpm bo evals run golf:golf-assistant` |
 | See score history in dev with per-trace inspection | `pnpm mastra:dev` → **Studio Evaluate tab** |
 | Page on regression | Grafana alert on `mastra_scorers` |
 | Custom dashboard / cross-cuts Langfuse can't do | Build the admin page (see [§ Admin page later](#admin-page-when-langfuse-isnt-enough)) |
@@ -172,7 +172,7 @@ swarm evals list
 
 **No env vars except `DATABASE_URL`** (already in the validated zod env schema). All run-time choices are CLI flags. The CLI loads the app's Awilix cradle to get `aiModelResolver` (DB role lookups) and `usageService.validateModel` (catches typos against `ai_models`, returns live pricing for the cost report).
 
-`pnpm test:evals` (in the package script) just calls `pnpm swarm evals run golf:golf-assistant` — kept for muscle memory.
+`pnpm test:evals` (in the package script) just calls `pnpm bo evals run golf:golf-assistant` — kept for muscle memory.
 
 ---
 

@@ -1,6 +1,6 @@
 # External design-stack skills
 
-The `dev` plugin's design orchestrators (`/design`, `/design-review`, `/design-verify`, `/golf-design-studio`, `/design-comments`) are thin coordinators. The actual *taste*, *anti-slop*, *UI heuristics*, *design-engineering craft*, and *HTML-prototyping* work lives in external resources, each sourced from its upstream repo so you get updates automatically.
+The `dev` plugin's design orchestrators (`/design`, `/design-review`, `/design-verify`, `/golf-design-studio`) are thin coordinators. The actual *taste*, *anti-slop*, *UI heuristics*, *design-engineering craft*, and *HTML-prototyping* work lives in external resources, each sourced from its upstream repo so you get updates automatically.
 
 ## The resources
 
@@ -37,7 +37,6 @@ If any is missing, surface the install command from the table above to the user 
 | `/design-review` | Spawns **parallel sub-agents** — one per skill — each producing annotations tagged with its author; `review-animations` is the motion-craft reviewer. Orchestrator dedupes findings. |
 | `/design-verify` | Independent: captures screenshots + DOM + computed styles, then audits against HARD-RULES. Doesn't invoke the skills directly, but its evidence bundle feeds `/design-review`. |
 | `/golf-design-studio` | Loads all base skills (incl. `emil-design-eng` + `apple-design`) + Tobacco / Warm-Black brand context + the studio workflow. The most opinionated wrapper. |
-| `/design-comments` | Address feedback inbox. Pulls whichever skill matches the comment's author tag. |
 
 ## Why upstream-sourced, not vendored
 
