@@ -19,19 +19,19 @@ pnpm check                      # biome — format + lint, whole repo, ~seconds
 pnpm check:types:affected       # tsgo, only what changed
 pnpm check:lint:affected        # biome, only what changed
 pnpm check:architecture:changed # arch rules on changed files
-pnpm swarm check lockfile       # lockfile drift — a classic CI-only failure
+pnpm bo check lockfile       # lockfile drift — a classic CI-only failure
 pnpm build                      # turbo, cached
 pnpm test                       # vitest
 ```
 
-**`pnpm swarm check all --affected` runs the whole affected set in one command.** Reach for
+**`pnpm bo check all --affected` runs the whole affected set in one command.** Reach for
 that when you want one answer rather than seven.
 
 ### The ones people forget, and that only fail in CI
 
 | Check | Why it only bites in CI |
 |---|---|
-| `pnpm swarm check lockfile` | CI installs `--frozen-lockfile`; your laptop already has `node_modules` and will happily continue with a stale lockfile |
+| `pnpm bo check lockfile` | CI installs `--frozen-lockfile`; your laptop already has `node_modules` and will happily continue with a stale lockfile |
 | `pnpm check:catalog` | Catalog drift is invisible until a fresh resolve |
 | `pnpm check:secrets` | Reads the Infisical descriptors; a missing required key passes locally because your `.env.workspace` has it |
 | `pnpm check:architecture` | Import-boundary rules; easy to violate in an editor that auto-imports |
@@ -51,7 +51,7 @@ pre-push:
     lint:
       run: pnpm check:lint:affected
     lockfile:
-      run: pnpm swarm check lockfile
+      run: pnpm bo check lockfile
 ```
 
 Keep `pre-commit` fast — formatting and lint on staged files only. Anything that takes more

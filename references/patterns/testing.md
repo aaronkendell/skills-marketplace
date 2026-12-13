@@ -35,15 +35,15 @@ Tests are split into two **vitest projects** defined centrally in
 
 ```bash
 # Run a single project (filename suffix decides which)
-pnpm swarm test --type=unit
-pnpm swarm test --type=integration
+pnpm bo test --type=unit
+pnpm bo test --type=integration
 
 # Run BOTH projects (default)
-pnpm swarm test
+pnpm bo test
 
 # CI / pre-push: limit to packages affected by the diff
-pnpm swarm test --affected --type=unit
-pnpm swarm test --affected --type=integration
+pnpm bo test --affected --type=unit
+pnpm bo test --affected --type=integration
 
 # One package, one project
 turbo test --filter='@bokendell/golf-domains' -- --project=unit

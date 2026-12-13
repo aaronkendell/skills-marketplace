@@ -42,7 +42,7 @@ Skill Watch should prefer existing repo standards over generic advice:
 
 - DDD/API/frontend/mobile/design rules live in `references/patterns/`.
 - Fast review should use `dev:review` and its `references/glob-map.md`.
-- Architecture checks should prefer `pnpm swarm check arch` when `swarm` is available.
+- Architecture checks should prefer `pnpm bo check arch` when `swarm` is available.
 - Formatting/linting should use Biome, not ESLint/Prettier.
 - Package commands should use `pnpm`, not npm.
 - Design/studio work should route through `dev:design`; `golf-design-studio` is now a golf app-pack/legacy alias, not the primary orchestrator.

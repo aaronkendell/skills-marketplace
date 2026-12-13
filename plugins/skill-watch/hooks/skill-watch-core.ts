@@ -159,7 +159,7 @@ export function recommendValidationCommands(input: {
 }): string[] {
 	const commands: string[] = [];
 	if (input.hasSwarmCli) {
-		commands.push("pnpm swarm check arch");
+		commands.push("pnpm bo check arch");
 	}
 	const touchedSource = input.touchedFiles.filter((file) =>
 		/\.(ts|tsx|js|jsx|json|md)$/.test(file),
@@ -359,7 +359,7 @@ function extractToolOutput(record: Record<string, unknown>): string | undefined 
 }
 
 /**
- * Pulls the violated RULE NAMES out of `swarm check arch` output.
+ * Pulls the violated RULE NAMES out of `bo check arch` output.
  *
  * The printed shape is `  [warn]  [rule-name] /abs/path:line`, so the rule name
  * is the second bracketed token on the line. Returns one entry per distinct

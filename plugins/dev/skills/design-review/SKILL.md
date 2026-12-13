@@ -129,26 +129,9 @@ is fail-closed.
 - **Is**: opinionated. The agents disagree on purpose — that's the value.
   The orchestrator surfaces the disagreement instead of papering over it.
 - **Isn't**: a one-shot auto-fixer. Findings are advisory until a human
-  (or `/design-address`) acts on them.
+  acts on them.
 - **Isn't**: a continuous-integration check. It runs on demand. CI runs
   HARD-RULES lint + tests; this runs when you want taste pressure.
-
----
-
-## Composing with `/design-address`
-
-Once the agents have filled the flow with annotations, the next workflow
-is to walk through them via `/design-comments` (which surfaces the inbox)
-+ `/design-address` (which makes the fixes one at a time, replying to
-each annotation with `status: addressed`).
-
-Recommended cycle:
-```
-/design-review --flow round
-/design-comments --app golf --status open    # see what landed
-/design-address <id>                          # tackle one
-/design-address-all --max 5                   # batch the rest
-```
 
 ---
 

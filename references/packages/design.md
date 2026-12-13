@@ -67,7 +67,7 @@ import { DesignAuthProvider, StudioAuthGate, useDesignAuth, type DesignAuthClien
 
 ## API access — never hand-roll fetch
 
-Every swarm-api call goes through `@bokendell/swarm-client` (oRPC). `createStudioApp` wires the providers for you — inside any component under the studio, `useSwarmOrpc()` returns the typed proxy:
+Every swarm-api call goes through `@bokendell/client` (oRPC). `createStudioApp` wires the providers for you — inside any component under the studio, `useSwarmOrpc()` returns the typed proxy:
 
 ```tsx
 import { useSwarmOrpc } from "@bokendell/design/mount";
@@ -83,10 +83,10 @@ function Comments({ flow }: { flow: string }) {
 Types come from the same package — no duplicate DTOs:
 
 ```ts
-import type { AnnotationResponse, AnnotationStatus } from "@bokendell/swarm-client";
+import type { AnnotationResponse, AnnotationStatus } from "@bokendell/client";
 ```
 
-**Never write `fetch("/api/v1/...")` inside the design package or a consuming studio.** If a swarm-api route is missing for what you need, add the oRPC procedure in `apps/api/...` and re-export the schemas from `@bokendell/swarm-domains/<topic>/client` → `@bokendell/swarm-client`. See `context/packages/swarm-client.md`.
+**Never write `fetch("/api/v1/...")` inside the design package or a consuming studio.** If a swarm-api route is missing for what you need, add the oRPC procedure in `apps/api/...` and re-export the schemas from `@bokendell/swarm-domains/<topic>/client` → `@bokendell/client`. See `context/packages/swarm-client.md`.
 
 ## Primitive policy — no reinventing
 

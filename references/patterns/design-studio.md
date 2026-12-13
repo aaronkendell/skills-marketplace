@@ -64,7 +64,7 @@ Claude consumes via `swarm design comments pull --app <app>` (writes .annotation
    - `annotationsClient.create(...)` POSTs `{ app, flow, artboard, anchor, note, strokes, screenshot }` to swarm-api
 6. `swarm-api` persists the thread to its annotations table. The pin and any new replies stream back to every studio session via the realtime channel.
 7. Other studio viewers see a new `<AnnotationPins>` marker on the canvas; clicking it opens the `<CommentBubble>` thread inline.
-8. Claude pulls on demand: `pnpm swarm design comments pull --app <app>` writes `apps/design/flows/<flow>/.annotations/<timestamp>-<artboard>.md` + screenshots. User `git add`s what they want to track. No auto-commit per project rules.
+8. Claude pulls on demand: `pnpm bo design comments pull --app <app>` writes `apps/design/flows/<flow>/.annotations/<timestamp>-<artboard>.md` + screenshots. User `git add`s what they want to track. No auto-commit per project rules.
 
 There is **no Vercel Toolbar dependency**, no `vitePluginAnnotate`, no separate "local vs deployed" write paths. One overlay writes to one backend in every environment.
 
@@ -151,7 +151,7 @@ The CLAUDE.md `Design annotations` section directs Claude to read `apps/design/f
 - **No writing from the studio without auth.** Studios wrap the tree in `DesignAuthProvider` (via `src/lib/auth/` + `src/lib/providers/`) and gate writes through `<StudioAuthGate>`. A studio mounted without auth runs in display-only mode — annotation actions are hidden.
 - **No abstraction over `@bokendell/<app>-ui` primitives.** Sections render primitives directly. Visual editors that wrap primitives lose typed variants and HARD-RULES discipline.
 - **No reinventing primitives in the framework.** `@bokendell/design` chrome is built on shadcn primitives from `@bokendell/ui` (`Button`, `Popover`, `Command`, `DropdownMenu`, `Tooltip`, `Avatar`, `ScrollArea`, …). Adding hand-rolled outside-click / Esc / focus management is a code-smell — use Radix.
-- **No hand-rolled fetch against swarm-api.** Every swarm-api call goes through `@bokendell/swarm-client` (oRPC) — `RootProviders` wires `SwarmOrpcProvider`, components use `useSwarmOrpc()`. Types come from the same package, so DTOs aren't duplicated. See `context/packages/swarm-client.md`.
+- **No hand-rolled fetch against swarm-api.** Every swarm-api call goes through `@bokendell/client` (oRPC) — `RootProviders` wires `SwarmOrpcProvider`, components use `useSwarmOrpc()`. Types come from the same package, so DTOs aren't duplicated. See `context/packages/swarm-client.md`.
 
 ## Open questions
 

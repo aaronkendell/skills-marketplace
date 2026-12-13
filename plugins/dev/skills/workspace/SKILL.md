@@ -18,13 +18,13 @@ cat .workspace.json 2>/dev/null
 List all workspaces across the monorepo:
 
 ```bash
-pnpm swarm workspace list
+pnpm bo workspace list
 ```
 
 ## 2. Create a Workspace
 
 ```bash
-pnpm swarm workspace create <name> \
+pnpm bo workspace create <name> \
   --branch $(git branch --show-current) \
   --project golf \
   --path $(pwd)
@@ -39,19 +39,19 @@ This provisions a Neon database branch, allocates a port block, and writes `.wor
 From inside the worktree (name inferred from `.workspace.json`):
 
 ```bash
-pnpm swarm workspace dev
+pnpm bo workspace dev
 ```
 
 Or target a workspace by name from any directory:
 
 ```bash
-pnpm swarm workspace dev <name>
+pnpm bo workspace dev <name>
 ```
 
 ## 4. Stop Dev Servers
 
 ```bash
-pnpm swarm workspace stop <name>
+pnpm bo workspace stop <name>
 ```
 
 ## 5. Destroy a Workspace
@@ -59,7 +59,7 @@ pnpm swarm workspace stop <name>
 Deletes the Neon branch and frees allocated ports. The `--force` flag skips the confirmation prompt.
 
 ```bash
-pnpm swarm workspace destroy <name> --force
+pnpm bo workspace destroy <name> --force
 ```
 
 ## 6. Tunnel Recovery
@@ -67,7 +67,7 @@ pnpm swarm workspace destroy <name> --force
 If tunnel URLs become unreachable, restart the tunnel without bouncing the dev servers:
 
 ```bash
-pnpm swarm workspace tunnel restart
+pnpm bo workspace tunnel restart
 ```
 
 ## 7. URL Patterns

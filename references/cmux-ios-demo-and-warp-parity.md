@@ -91,7 +91,7 @@ what worked and what did not. Do not claim success for a step that errored.
 
 Bagman's mobile app is at `~/repos/bokendell/golf/apps/mobile`. Do **not** start a build or a dev server
 unless the user asks — check with them first, because dev servers here are branch-isolated
-(`swarm workspace dev`) and there are documented port-collision and Metro-cache traps. Showing the
+(`bo workspace dev`) and there are documented port-collision and Metro-cache traps. Showing the
 simulator driving Springboard is enough for a demo.
 
 ### The point to make to the user afterwards
@@ -169,15 +169,15 @@ cmux open <path-or-url>
 cmux todo add ...
 ```
 
-Write a `lane` command (TS, in `scripts/` or as a swarm-cli subcommand — the repo says repeatable scripts
+Write a `lane` command (TS, in `scripts/` or as a bo subcommand — the repo says repeatable scripts
 belong there, never bash one-offs) that reads JSON lane definitions from `~/.config/cmux/lanes/*.json`
 and materialises a workspace: create the worktree, generate the branch name, split panes, start
-`claude` in one and a shell in the other, run the `swarm workspace dev` bring-up, set the workspace title
+`claude` in one and a shell in the other, run the `bo workspace dev` bring-up, set the workspace title
 and colour. Give it a `--repo`/`--branch` prompt when args are missing. That is Tab Configs, with the
 advantage that it can also do the worktree and workspace wiring the user already does by hand.
 
 Note the existing `.worktrees/` convention and the documented traps before wiring bring-up: one workspace
-owns port 3110 at a time, and `swarm workspace dev` is a single invocation covering all apps.
+owns port 3110 at a time, and `bo workspace dev` is a single invocation covering all apps.
 
 ### Gap 3 — A Warp-style sidebar. MEDIUM value, MEDIUM effort, highest ceiling.
 
@@ -212,7 +212,7 @@ review script. Do this one last; it is the least broken thing today.
 
 - No auto-commit. Stage with `git add`; the user commits.
 - `--no-verify` on commits and pushes.
-- Repeatable work is TS in `scripts/` or a swarm-cli command, never a bash one-off.
+- Repeatable work is TS in `scripts/` or a bo command, never a bash one-off.
 - Fix lint properly; no `biome-ignore`.
 - Report honestly: if a cmux command errors or a gap turns out not to be closable, say so rather than
   narrating a partial success as done.

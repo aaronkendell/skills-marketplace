@@ -9,9 +9,9 @@ argument-hint: "create <name> | list | prune"
 
 # use-worktree
 
-Stack binding here is **parallel**: every worktree can own a `swarm workspace` with its own DB
+Stack binding here is **parallel**: every worktree can own a `bo workspace` with its own DB
 branch and tunnel URLs, so there is no global lock and no registry — `git worktree list` plus
-`pnpm swarm workspace status` is the truth.
+`pnpm bo workspace status` is the truth.
 
 ## create
 
@@ -29,7 +29,7 @@ any typecheck.
 ## Binding a live stack
 
 Only when a target genuinely needs the running app (API e2e, Maestro, SSE). Then, from the
-worktree root, **one** `pnpm swarm workspace dev` invocation listing every app you need — a
+worktree root, **one** `pnpm bo workspace dev` invocation listing every app you need — a
 second invocation replaces the first. Details and URLs: `dev:workspace`.
 
 ## Traps (each has cost a session)
@@ -37,7 +37,7 @@ second invocation replaces the first. Details and URLs: `dev:workspace`.
 - **Index clash** — every new golf workspace may allocate port 3110; the simulator then loads a
   *sibling* worktree's bundle through the tunnel. Set `EXPO_PACKAGER_PROXY_URL` to `127.0.0.1`
   and check `workspace status` before believing a device run.
-- **`swarm db migrate` resolves to the workspace of the *main* checkout** — run migrations from
+- **`bo db migrate` resolves to the workspace of the *main* checkout** — run migrations from
   main, not the worktree.
 - **Never kill cloudflared** — one connector serves every workspace; killing it is a 1033 for all.
 - **Shared stash stack** — never bare `git stash` / `pop`.
@@ -47,5 +47,5 @@ second invocation replaces the first. Details and URLs: `dev:workspace`.
 
 Safe only when: no uncommitted work, no unpushed commits, *and* the branch content is on main
 (`git branch --contains` / `git cherry` — after a squash-merge `@{u}..` lies in both directions).
-A branch with no upstream at all: ask. `pnpm swarm workspace stop` first; `destroy` only on
+A branch with no upstream at all: ask. `pnpm bo workspace stop` first; `destroy` only on
 explicit ask (it deletes the Neon branch).

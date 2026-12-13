@@ -13,7 +13,7 @@ Read this for every PR regardless of what changed.
 
 - [ ] BLOCKING: A service mutation on behalf of a caller takes `caller: Principal` and calls a Policy (`OwnershipPolicy.assertSelf` / membership / admin / `EntitlementPolicy`) — a route scope gate is NOT sufficient on its own
 - [ ] BLOCKING: No service mutation takes a bare `userId` for an authorization decision (pass the `Principal`; derive via `requireSubjectId`)
-- [ ] BLOCKING: `pnpm swarm check arch` (`service-mutation-requires-policy`) is at zero — no new `arch-allow` suppressions; caller-less mutations on a foreign id/email are gated too
+- [ ] BLOCKING: `pnpm bo check arch` (`service-mutation-requires-policy`) is at zero — no new `arch-allow` suppressions; caller-less mutations on a foreign id/email are gated too
 - [ ] BLOCKING: Background/Inngest work threads a `Principal` (`systemActingAs(reason, userId)` per-user, `systemPrincipal(reason)` aggregate) — never a back door taking a bare `userId`; `reason` is registered in `GOLF_SYSTEM_CALLERS`
 - [ ] BLOCKING: `Principal` is built with a factory (`userPrincipal`/`adminPrincipal`/`systemPrincipal`/…) — never a hand-built literal
 - [ ] IMPORTANT: Admin routes use `adminAreaProcedure(area)` with the least-privilege `admin:<area>` — not blanket `admin:all` — where an area fits

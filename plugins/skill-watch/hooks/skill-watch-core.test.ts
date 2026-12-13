@@ -55,7 +55,7 @@ test("recommendValidationCommands prefers swarm arch checks when the repo expose
 		touchedFiles: ["apps/mobile/src/packages/pre-round/components/foo.tsx"],
 	});
 
-	assert.equal(commands.includes("pnpm swarm check arch"), true);
+	assert.equal(commands.includes("pnpm bo check arch"), true);
 	assert.equal(
 		commands.includes(
 			"pnpm exec biome check apps/mobile/src/packages/pre-round/components/foo.tsx",

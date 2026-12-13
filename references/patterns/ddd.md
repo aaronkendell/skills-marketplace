@@ -193,7 +193,7 @@ export function createGoalService(deps: GoalServiceDeps) {
   `systemActingAs(reason, userId)` so the subject is still the user.
 - Throw `NotFound` instead of `Forbidden` (`opts.error`) when existence itself is
   sensitive.
-- The swarm rule **`service-mutation-requires-policy`** (`pnpm swarm check arch`)
+- The swarm rule **`service-mutation-requires-policy`** (`pnpm bo check arch`)
   flags any mutation missing a gate — **including** caller-less ones that act on a
   foreign id/email. It must sit at **zero**; don't `arch-allow` it, convert to a
   real gate (caller + policy, or `AccessPolicy.assertSystem` for genuinely
