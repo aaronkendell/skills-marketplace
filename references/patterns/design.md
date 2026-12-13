@@ -404,7 +404,7 @@ The `(surface)` route group keeps the file system tidy but doesn't appear in URL
 DesignCanvas + annotations transitively require:
 
 - `QueryClientProvider` (React Query) — annotations cache
-- `SwarmOrpcProvider` from `@bokendell/client/orpc` — annotations API
+- `SwarmOrpcProvider` from `@bokendell/swarm-client/orpc` — annotations API
 - `TooltipProvider` from `@bokendell/ui` — toolbar tooltips
 
 The site's `RootLayoutContainer` wraps the tree in all three. Without them, any `<DesignCanvas>` throws on first hook call.
@@ -412,7 +412,7 @@ The site's `RootLayoutContainer` wraps the tree in all three. Without them, any 
 ```tsx
 "use client";
 import { SwarmOrpcProvider } from "@bokendell/design/mount";
-import { createSwarmClient } from "@bokendell/client/orpc";
+import { createSwarmClient } from "@bokendell/swarm-client/orpc";
 import { TooltipProvider } from "@bokendell/ui";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 

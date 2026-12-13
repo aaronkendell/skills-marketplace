@@ -144,7 +144,7 @@ the HARD-RULES 25 split.
 
 - **No local fetches against `/api/v1/*`** — every swarm-api call goes
   through `useSwarmOrpc()` (auto-wired by `createStudioApp`). Types come from
-  `@bokendell/client`. See `docs/context/packages/swarm-client.md`.
+  `@bokendell/swarm-client`. See `docs/context/packages/swarm-client.md`.
 - **No `.env` files for runtime secrets** — `.env.local` only carries
   client-side build-time config (the `VITE_*` URL). Backend secrets live in
   Infisical at `/apps/api`; the workspace dev tunnel injects them.
