@@ -1,0 +1,5 @@
+{
+	"setup": ["pnpm install", "pnpm bo workspace create"],
+	"teardown": ["pnpm bo workspace destroy --force"],
+	"run": ["pnpm bo workspace dev"]
+}

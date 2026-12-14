@@ -1,12 +1,11 @@
 #!/bin/sh
-# e2e.sh <project-template-dir> [tarball-dir]
-# The new-repo skill's own test: builds a throwaway repo from project-template plus this skill's
-# templates, the way the skill's steps say, and fails unless standards seed, check, guard,
-# gate --self-test and gate (plain and --full, with a real change) pass. With a tarball dir, the
+# e2e.sh [tarball-dir]
+# The new-repo skill's own test: builds a throwaway repo from this skill's templates, the way the
+# skill's steps say, and fails unless standards seed, check, guard, gate --self-test and gate
+# (plain and --full, with a real change) pass. With a tarball dir, the
 # @bokendell/configs and @bokendell/standards tarballs there replace the published ones.
 set -eu
-TEMPLATE=$(cd "$1" && pwd)
-TARBALLS=${2:-}
+TARBALLS=${1:-}
 SKILL=$(cd "$(dirname "$0")/.." && pwd)
 WORK=$(mktemp -d "${TMPDIR:-/tmp}/new-repo-e2e.XXXXXX")
 REPO="$WORK/acme"
@@ -14,11 +13,11 @@ mkdir -p "$REPO"
 echo "e2e: $REPO"
 
 # 1. root boilerplate, 4-6. AGENTS, docs, lint and format, 7. presets, 9. gate
-(cd "$TEMPLATE" && git archive HEAD) | tar -x -C "$REPO"
-cp -R "$SKILL/templates/." "$REPO/"
+cp -R "$SKILL/templates/root/." "$REPO/"
+(cd "$SKILL/templates" && find . -mindepth 1 -maxdepth 1 ! -name root -exec cp -R {} "$REPO/" \;)
 cd "$REPO"
-for f in package.json AGENTS.md standards.config.ts README.md; do
-  sed -i.bak -e 's/_app/acme/g' -e 's/<prefix>/acme/g' -e 's/<Product>/Acme/g' -e 's#<org>/<repo>#acme/acme#g' "$f"
+grep -rlE '<(app|org|prefix|Product)>' . | while read -r f; do
+  sed -i.bak -e 's#<org>/<repo>#acme/acme#g' -e 's/<app>/acme/g' -e 's/<org>/acme/g' -e 's/<prefix>/acme/g' -e 's/<Product>/Acme/g' "$f"
   rm -f "$f.bak"
 done
 
@@ -26,8 +25,15 @@ done
 node - "$TARBALLS" <<'EOF'
 const fs = require("node:fs");
 const tarballs = process.argv[2];
-const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
-pkg.type = "module";
+const pkg = {
+	name: "acme-monorepo",
+	private: true,
+	type: "module",
+	scripts: { bo: "bo", prepare: '[ -n "$CI$GITHUB_ACTIONS" ] || lefthook install' },
+	devDependencies: {},
+	packageManager: "pnpm@10.34.5",
+	engines: { node: ">=24.16.0", pnpm: ">=10.0.0" },
+};
 Object.assign(pkg.scripts, {
 	lint: "oxlint --type-aware",
 	format: "oxfmt",
@@ -37,9 +43,10 @@ Object.assign(pkg.scripts, {
 	"check-types": "turbo run check-types",
 	test: "turbo run test",
 });
-for (const dep of ["oxlint", "oxlint-tsgolint", "oxfmt", "turbo", "vitest"]) pkg.devDependencies[dep] = "catalog:";
+for (const dep of ["@bokendell/configs", "@bokendell/standards", "@bokendell/cli", "lefthook", "typescript", "oxlint", "oxlint-tsgolint", "oxfmt", "turbo", "vitest"]) pkg.devDependencies[dep] = "catalog:";
 fs.writeFileSync("package.json", `${JSON.stringify(pkg, null, "\t")}\n`);
-let ws = fs.readFileSync("pnpm-workspace.yaml", "utf8").trimEnd();
+let ws =
+	"packages:\n  - 'apps/*'\n  - 'packages/*'\n  - '!packages/infra'\n\ncatalog:\n  '@bokendell/configs': ^0.3.0\n  '@bokendell/standards': ^0.3.1\n  '@bokendell/cli': 0.1.0\n  lefthook: ^2.1.12\n  typescript: ^6.0.3";
 ws += "\n  oxlint: ^1.85.0\n  oxlint-tsgolint: ^7.0.2003\n  oxfmt: 0.73.0\n  turbo: ^2.9.16\n  vitest: 5.0.2\n";
 if (tarballs)
 	ws += `\noverrides:\n  '@bokendell/configs': file:${tarballs}/bokendell-configs-0.2.7.tgz\n  '@bokendell/standards': file:${tarballs}/bokendell-standards-0.1.0.tgz\n`;
@@ -59,7 +66,6 @@ fs.writeFileSync(
 	'import { expect, it } from "vitest";\nimport { greet } from "./greet";\n\nit("greets by name", () => {\n\texpect(greet("Ann")).toBe("Hello, Ann");\n});\n',
 );
 fs.writeFileSync("turbo.json", `${JSON.stringify({ tasks: { "check-types": {}, test: {} } }, null, "\t")}\n`);
-fs.appendFileSync(".gitignore", "\n.gate-evidence\n.gate-lock*\n.turbo\nnode_modules\n");
 EOF
 
 git init -q

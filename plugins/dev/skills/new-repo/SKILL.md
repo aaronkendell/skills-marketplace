@@ -27,32 +27,39 @@ own data (its name, its rules, its tokens, its words).
 | Working style | `/flowstate` | one line in AGENTS.md |
 | Method docs | `references/patterns/standards.md`, `references/patterns/docs-layout.md` | nothing |
 
-Templates for every file the repo writes are in this skill's `templates/` folder. Resolve it with
-`ls -d ~/.claude/plugins/cache/*/dev/*/skills/new-repo/templates | sort -V | tail -1`. Replace every
-`<placeholder>`; leave none behind.
+Templates for every file the repo writes are in this skill's `templates/` folder:
+`TEMPLATES=$(ls -d ~/.claude/plugins/cache/*/dev/*/skills/new-repo/templates | sort -V | tail -1)`.
+Replace every `<placeholder>`; leave none behind.
 
 ## 1. Root boilerplate
 
 ```bash
-gh repo create <org>/<app> --template <org>/project-template --private
-cd ~/repos/<workspace> && git clone git@github.com:<org>/<app>.git && cd <app>
+cd ~/repos/<workspace> && gh repo create <org>/<app> --private --clone && cd <app>
+cp -R "$TEMPLATES/root/." .
 ```
 
-project-template holds only root boilerplate (git, npm and node config, renovate, CI callers, cloud
-session scripts). Everything else comes from the steps below. For an existing repo, skip this step.
+`templates/root/` is the root boilerplate: git, npm and node config, renovate, the CI callers, the
+cloud session scripts (`scripts/cloud/`, run by `.claude/settings.json`), the `bo` shim and its
+`.superset` hooks, and `provision.json` plus `packages/infra/` for `dev:app-provision`. Replace
+`<app>`, `<org>` and `<infisical-project-id>`. For an existing repo, copy only what it lacks.
 
 ## 2. Workspace, catalog, packages
 
 - `pnpm-workspace.yaml` with a catalog. Every `@bokendell/*` dependency is `catalog:`, never pinned
   per package and never `workspace:*` across repos.
+- `packages: ['apps/*', 'packages/*', '!packages/infra']`: `packages/infra` is its own pnpm project.
 - Add to the catalog and the root `devDependencies`: `@bokendell/configs`, `@bokendell/standards`,
-  `@bokendell/tokens` (when the repo has UI), `oxlint`, `oxlint-tsgolint`, `oxfmt` (pinned exactly
-  while it is beta), `lefthook`, `turbo`, `vitest`, `typescript`.
-- The root `package.json` is `"type": "module"` (the CLI imports `standards.config.ts` and
-  `oxlint.config.ts` natively on Node 24). A `turbo.json` with `check-types` and `test` tasks.
+  `@bokendell/cli` (the `bo` CLI), `@bokendell/tokens` (when the repo has UI), `oxlint`,
+  `oxlint-tsgolint`, `oxfmt` (pinned exactly while it is beta), `lefthook`, `turbo`, `vitest`,
+  `typescript`.
+- The root `package.json` is `"type": "module"` with `engines.node` `>=24.16.0` (the CLI imports
+  `standards.config.ts` and `oxlint.config.ts` natively on Node 24) and a pnpm 10
+  `packageManager`. A `turbo.json` with `check-types` and `test` tasks.
 - Root scripts:
 
 ```json
+"bo": "bo",
+"prepare": "[ -n \"$CI$GITHUB_ACTIONS\" ] || lefthook install",
 "lint": "oxlint --type-aware",
 "format": "oxfmt",
 "format:check": "oxfmt --check",
@@ -70,7 +77,7 @@ Typed via `defineProject`; swarm loads it through jiti. Import the project confi
 path, not the package subpath (jiti's `require.resolve` cannot follow a `.ts` subpath export).
 
 - **`infisical.projectId` is mandatory**: the real UUID, not the slug. Without it the SDK falls back
-  to core's hardcoded project and the app silently reads another app's secrets. `swarm check config`
+  to core's hardcoded project and the app silently reads another app's secrets. `bo check config`
   is the only thing that catches it. The slug is a repo variable, never a GitHub secret (a masked
   value empties every deploy matrix that contains it). See `references/patterns/infisical.md`.
 - `packages/config/src/project.config.ts` declares `dev_tunnel` explicitly
@@ -91,7 +98,8 @@ GLOSSARY's first area with the product's core nouns before writing domain code. 
 ## 6. Lint and format
 
 Copy `templates/oxlint.config.ts` and `templates/oxfmt.config.ts`; append the repo's own ignores,
-restricted imports and overrides. Biome stays only for CSS and JSON (`@bokendell/configs/biome`,
+restricted imports and overrides. The oxlint config ignores `packages/infra`: type-aware lint cannot
+resolve its types, which install only in its own pnpm project. Biome stays only for CSS and JSON (`@bokendell/configs/biome`,
 formatter off for code).
 
 ## 7. Rule presets
@@ -150,6 +158,7 @@ lower `fixtureGaps` as they land; it never goes up.
 
 ## 11. Deployables
 
+- App and test images push to fly and `registry.bokendell.com`, not ghcr.
 - `.cicd.yml` per deployable: `project-slug` is this app's Infisical project, never the template's
   placeholder.
 - A connect-mode worker on Fly: `auto_stop_machines = "off"`, `[[restart]] policy = "always"` (an
@@ -163,7 +172,7 @@ pnpm format && pnpm lint && pnpm check-types && pnpm test
 pnpm guard
 pnpm gate --self-test
 pnpm gate
-./swarm check config
+./bo check config
 ```
 
 ## Done when
@@ -173,13 +182,13 @@ pnpm gate
 - [ ] AGENTS.md opens with the flowstate line; MAP.md, GLOSSARY.md and decisions/TEMPLATE.md exist
 - [ ] `standards guard` passes with the default presets on; the comment baseline is committed
 - [ ] with UI: tokens, DESIGN.md, `tokens:check` and `contrast` run in the gate; `design-scale` and `copy` are on
-- [ ] `swarm check config` exits 0; no template placeholder is left in any file
+- [ ] `bo check config` exits 0; no template placeholder is left in any file
 
 Then run `dev:app-provision` for vendors.
 
 ## This skill's own test
 
-`scripts/e2e.sh <project-template-dir> [tarball-dir]` runs steps 1, 2, 4–7, 9, 10 and 12 in a
-throwaway repo under `$TMPDIR` (with the unpublished core packages from `tarball-dir` when given) and
+`scripts/e2e.sh [tarball-dir]` runs steps 1, 2, 4–7, 9, 10 and 12 in a throwaway repo under
+`$TMPDIR` (with the unpublished core packages from `tarball-dir` when given) and
 fails unless `standards seed`, `check`, `guard`, `gate --self-test` and `gate` (plain and `--full`,
 with a real change in the tree) all pass. Run it after changing the templates or the shared packages.

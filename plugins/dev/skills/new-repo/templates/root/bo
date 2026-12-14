@@ -1,0 +1,43 @@
+#!/bin/sh
+# Repo-local bo CLI shim. Skips the `pnpm` wrapper (~0.8s) by invoking
+# the swarm binary directly. The binary (bin/run.js inside the
+# @bokendell/cli package) does its own auto-build check — if
+# dist/main.js is missing, it runs `turbo build --filter=@bokendell/cli`
+# before exec'ing. So `./bo <cmd>` always runs the latest built CLI.
+#
+# Usage: ./bo <command> [args...]
+#        alias bo="$(git rev-parse --show-toplevel 2>/dev/null)/bo"
+#
+# Lefthook calls this directly so pre-commit / pre-push hooks do not pay
+# the pnpm overhead on every fire.
+#
+# Sibling-clone awareness: when this repo is cloned as a sibling under
+# projects-v2/ (the unified-workspace layout), binaries hoist to
+# projects-v2/node_modules/.bin/ instead of <repo>/node_modules/.bin/.
+# Prepend that outer bin dir to PATH so spawned commands (turbo → pnpm →
+# tsgo) can resolve binaries. Harmless when standalone (no-op if the dir
+# doesn't exist).
+
+DIR="$(cd "$(dirname "$0")" && pwd)"
+OUTER_BIN="$DIR/../node_modules/.bin"
+if [ -d "$OUTER_BIN" ]; then
+  export PATH="$OUTER_BIN:$PATH"
+  # Turbo warns "No locally installed turbo found" when it lives in the outer
+  # workspace's node_modules instead of this repo's. In unified mode that's
+  # expected and cosmetic — silence it. Standalone clones (no OUTER_BIN) get
+  # turbo at <repo>/node_modules/.bin, so the warning doesn't fire there.
+  export TURBO_GLOBAL_WARNING_DISABLED=1
+fi
+
+# Prefer this repo's own bin; fall back to the outer workspace if the
+# install was via projects-v2 (sibling-clone layout) where binaries
+# land at the workspace root's node_modules instead of per-repo.
+if [ -x "$DIR/node_modules/.bin/bo" ]; then
+  exec "$DIR/node_modules/.bin/bo" "$@"
+elif [ -x "$OUTER_BIN/bo" ]; then
+  exec "$OUTER_BIN/bo" "$@"
+else
+  echo "bo: not installed at $DIR/node_modules/.bin/bo or parent workspace" >&2
+  echo "Run \`pnpm install\` first." >&2
+  exit 1
+fi

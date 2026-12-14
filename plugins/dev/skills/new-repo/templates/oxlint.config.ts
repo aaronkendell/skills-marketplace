@@ -3,7 +3,7 @@ import { defineConfig } from "oxlint";
 
 export default defineConfig({
 	...strict,
-	ignorePatterns: [...strict.ignorePatterns],
+	ignorePatterns: [...strict.ignorePatterns, "packages/infra/**"],
 	rules: { ...strict.rules },
 	overrides: [...strict.overrides],
 });

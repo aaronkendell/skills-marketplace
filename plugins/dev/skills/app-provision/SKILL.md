@@ -8,9 +8,8 @@ description: Provision a new app's vendors: decide which it needs, walk the manu
 Stand up a new app's infrastructure. Everything that can be code is code: Alchemy stacks built from
 `@bokendell/infra` (core). This skill is the order of operations and the steps no API can do.
 
-**Repo side first.** `dev:new-repo` makes the repo from `project-template`, which already holds
-`provision.json` at the root and `packages/infra/` (an Alchemy stack, its own pnpm project). This skill
-fills them in and runs them.
+**Repo side first.** `dev:new-repo` makes the repo with `provision.json` at the root and
+`packages/infra/` (an Alchemy stack, its own pnpm project). This skill fills them in and runs them.
 
 **Never unattended.** Do what's scriptable, list the manual steps, wait for the ids. Plan every stack
 (`alchemy plan`) and show the plan before any deploy. A session never deploys production; that is CI's job.

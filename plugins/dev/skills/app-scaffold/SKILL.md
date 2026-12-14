@@ -16,7 +16,7 @@ This skill no longer carries the scaffold steps. It exists so the remembered nam
 |---|---|
 | Repo setup: workspace, configs, AGENTS.md, docs, standards, gate, tokens, design pack, deploy config | `dev:new-repo` |
 | Vendors: Cloudflare, Infisical, Neon, Fly, Sentry | `dev:app-provision` |
-| Root boilerplate | the `project-template` repo |
+| Root boilerplate | `dev:new-repo` (`templates/root/`) |
 
 **Why it moved.** The old scaffold copied a static template and stopped there. A new repo now
 starts from the shared packages (`@bokendell/configs`, `@bokendell/standards`, `@bokendell/tokens`)
