@@ -78,7 +78,8 @@ In swarm's own registry, its arch rules' entries point at their planted tests by
 ## Follow-ups outside these repos
 
 - **swarm `scaffold new-app`** (`apps/cli/src/packages/scaffold/handlers/new-app.handler.ts`) still
-  copies project-template and prints the old next steps. It should end by telling the user to run
-  `dev:new-repo` in the new repo (the template now holds only root boilerplate).
+  copies a GitHub template repo that is gone and prints the old next steps. It should create an empty
+  repo and tell the user to run `dev:new-repo` in it (the root boilerplate is the skill's
+  `templates/root/`).
 - Golf runs the shared rules through its own guards with its `golf:` prefix today (configs from the
   shared factories). Switching those entries to `shared:` presets is a later, mechanical change.

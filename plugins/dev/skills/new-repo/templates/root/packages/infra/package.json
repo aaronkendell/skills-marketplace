@@ -1,0 +1,26 @@
+{
+	"name": "@bokendell/<app>-infra",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"description": "The Alchemy stack: its own pnpm project, outside the app workspace, so Alchemy's beta and its Effect pin stay out of the app's dependency tree.",
+	"scripts": {
+		"plan:app": "alchemy plan app.run.ts",
+		"deploy:app": "alchemy deploy app.run.ts",
+		"destroy:app": "alchemy destroy app.run.ts",
+		"check-types": "tsc --noEmit"
+	},
+	"dependencies": {
+		"@alchemy.run/cloudflare": "2.0.0-beta.88",
+		"@bokendell/infra": "0.3.0",
+		"@effect/platform-node": "4.2.0",
+		"alchemy": "2.0.0-beta.88",
+		"effect": "4.2.0"
+	},
+	"devDependencies": {
+		"@cloudflare/workers-types": "5.20261202.1",
+		"@types/node": "25.8.0",
+		"typescript": "6.0.3"
+	},
+	"packageManager": "pnpm@10.26.0"
+}

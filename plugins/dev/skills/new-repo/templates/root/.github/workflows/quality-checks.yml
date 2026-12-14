@@ -1,0 +1,22 @@
+# Thin caller: workflow body lives in aaronkendell/.github/.github/workflows/quality-checks.yml
+# Edit there to change behavior, not here. Triggers stay here so each repo
+# controls when its CI runs.
+
+name: Quality checks
+
+on:
+  pull_request:
+    branches:
+      - stage
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  packages: read
+  pull-requests: write
+  id-token: write   # for Infisical OIDC in the called workflow
+
+jobs:
+  quality_checks:
+    uses: aaronkendell/.github/.github/workflows/quality-checks.yml@main
+    secrets: inherit

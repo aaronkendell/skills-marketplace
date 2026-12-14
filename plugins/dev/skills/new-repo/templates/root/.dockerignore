@@ -1,0 +1,37 @@
+.git
+.next
+.turbo
+.worktrees
+coverage
+dist
+node_modules
+tmp
+
+**/.next
+**/.turbo
+**/coverage
+**/dist
+**/node_modules
+**/.cache
+**/playwright-report
+**/test-results
+
+# Secrets (never ship into a build context)
+**/.env
+**/.env.*
+!**/.env.example
+
+# Not needed at build time
+**/e2e
+**/performance
+**/*.test.ts
+**/*.spec.ts
+**/__tests__
+docs
+.github
+.husky
+.vscode
+.idea
+.windsurf
+.DS_Store
+*.log
