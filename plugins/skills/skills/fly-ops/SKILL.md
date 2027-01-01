@@ -1,6 +1,12 @@
 ---
 name: fly-ops
-description: Operating Fly.io from a session — apps, machines, logs, secrets, deploys, certs and volumes across the bagman, hive, portfolio and swarm orgs. Covers getting a scoped token out of Infisical rather than relying on an ambient login, which token scope to use for which job, and why flyctl is driven through its CLI here rather than through an MCP server. Use for any Fly.io question: deploying, restarting, reading logs, suspended machines, IPs, certificates, or "why is the app 502ing".
+description: >
+  Operating Fly.io from a session — apps, machines, logs, secrets, deploys, certs and volumes
+  across the bagman, hive, portfolio and swarm orgs. Covers getting a scoped token out of
+  Infisical rather than relying on an ambient login, which token scope to use for which job, and
+  why flyctl is driven through its CLI here rather than through an MCP server. Use for any Fly.io
+  question: deploying, restarting, reading logs, suspended machines, IPs, certificates, or "why
+  is the app 502ing".
 ---
 
 # Fly.io operations

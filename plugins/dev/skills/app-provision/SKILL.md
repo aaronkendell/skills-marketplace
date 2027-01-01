@@ -1,6 +1,10 @@
 ---
 name: app-provision
-description: Provision a new app's vendors: decide which it needs, walk the manual steps (its Infisical org, the root secrets, the vendors with no API), run the root provisioning stack from the app's provision.json, then the app's own Alchemy stacks. Use for a new app, a new vendor on an existing app, or "provision", "set up Infisical / Cloudflare for <app>".
+description: >
+  Provision a new app's vendors: decide which it needs, walk the manual steps (its Infisical org,
+  the root secrets, the vendors with no API), run the root provisioning stack from the app's
+  provision.json, then the app's own Alchemy stacks. Use for a new app, a new vendor on an
+  existing app, or "provision", "set up Infisical / Cloudflare for <app>".
 ---
 
 # App Provisioning
